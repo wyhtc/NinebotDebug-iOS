@@ -63,8 +63,16 @@ jobs:
             echo "上游 tag 无构建号段，build 回退为 run 号 $BUILD"
           fi
 
+          # 同一上游版本重复构建时，发布名带上 build 号，避免多个 Release 同名
+          if [ "$TAG" != "v${V}" ]; then
+            REL_NAME="No.9调试 ${V} (build ${BUILD})"
+          else
+            REL_NAME="No.9调试 ${V}"
+          fi
+
           echo "MARKETING_VERSION=$V" >> "$GITHUB_ENV"
           echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          echo "REL_NAME=$REL_NAME" >> "$GITHUB_ENV"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -117,7 +125,7 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           tag: ${{ env.TAG }}
-          name: No.9调试 ${{ env.MARKETING_VERSION }}
+          name: ${{ env.REL_NAME }}
           body: "自动构建的未签名 IPA（版本与上游 Release 对齐）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
           artifacts: NinebotDebug-unsigned.ipa
           token: ${{ secrets.GITHUB_TOKEN }}
