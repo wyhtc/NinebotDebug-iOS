@@ -27,6 +27,35 @@ jobs:
       - name: Preflight (firmware hashes + catalog)
         run: sh scripts/preflight.sh
 
+      - name: Resolve version from upstream release
+        id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # 以上游 Jun28-CncU/NinebotDebug-iOS 最新 Release 的 tag 为准，保持版本号一致
+          UP_TAG=$(gh api repos/Jun28-CncU/NinebotDebug-iOS/releases/latest --jq .tag_name 2>/dev/null || true)
+          if [ -n "${UP_TAG:-}" ]; then
+            V="${UP_TAG#v}"
+            echo "取上游最新 Release：$UP_TAG → 版本 $V"
+          else
+            V=$(grep -oE 'MARKETING_VERSION: "[0-9.]+"' project.yml | head -1 | grep -oE '[0-9.]+' || echo 2.8.0)
+            echo "上游暂无 Release，回退 project.yml 版本：$V"
+          fi
+
+          # tag 若已存在（同一上游版本重复构建），追加构建号保留历史
+          TAG="v${V}"
+          if gh api "repos/$REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            TAG="v${V}-b${GITHUB_RUN_NUMBER}"
+            echo "tag $TAG 已存在，改用 $TAG 保留历史"
+          fi
+
+          echo "MARKETING_VERSION=$V" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Show Xcode version
         run: xcodebuild -version
 
@@ -40,10 +69,7 @@ jobs:
         id: build
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
-            export MARKETING_VERSION="2.8.0.${GITHUB_RUN_NUMBER}"
-          fi
-          echo "MARKETING_VERSION=${MARKETING_VERSION:-2.8.0}" >> "$GITHUB_ENV"
+          echo "使用版本号 MARKETING_VERSION=${MARKETING_VERSION}"
           xcodebuild \
             -project NinebotDebug.xcodeproj \
             -scheme NinebotDebug \
@@ -77,9 +103,9 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: ncipollo/release-action@v1
         with:
-          tag: v${{ env.MARKETING_VERSION }}
+          tag: ${{ env.TAG }}
           name: No.9调试 ${{ env.MARKETING_VERSION }}
-          body: "自动构建的未签名 IPA。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          body: "自动构建的未签名 IPA（版本与上游 Release 对齐）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
           artifacts: NinebotDebug-unsigned.ipa
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -89,20 +115,31 @@ jobs:
           set -euo pipefail
           SIZE=$(wc -c < NinebotDebug-unsigned.ipa | tr -d ' ')
           VERSION="${MARKETING_VERSION}"
-          python3 - "$SIZE" "$VERSION" "$GITHUB_RUN_NUMBER" <<'PY'
+          python3 - "$SIZE" "$VERSION" "$GITHUB_RUN_NUMBER" "${TAG}" "${GITHUB_REPOSITORY}" <<'PY'
           import json, sys, datetime
-          size, version, build = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+          size, version, build, tag, repo = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           path = 'altstore/source.json'
           data = json.load(open(path))
           app = data['apps'][0]
+          today = datetime.date.today().isoformat()
+          url = f"https://github.com/{repo}/releases/download/{tag}/NinebotDebug-unsigned.ipa"
+
           app['version'] = version
           app['buildVersion'] = build
           app['size'] = size
-          app['versionDate'] = datetime.date.today().isoformat()
-          latest = app['versions'][0]
-          latest.update({"version": version, "buildVersion": build, "size": size,
-                         "date": datetime.date.today().isoformat()})
+          app['versionDate'] = today
+          app['downloadURL'] = url
+
+          entry = {"version": version, "buildVersion": build, "date": today,
+                   "downloadURL": url, "size": size,
+                   "minOSVersion": app['versions'][0].get('minOSVersion', '16.0')}
+
+          # 保留历史：同版本号只留最新一条，不同上游版本全部保留（可回滚）
+          old = [v for v in app['versions'] if v.get('version') != version]
+          app['versions'] = [entry] + old
+
           json.dump(data, open(path, 'w'), ensure_ascii=False, indent=2)
+          print(f"AltStore 源已更新：{version} (build {build})，历史版本 {len(app['versions'])} 条")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
