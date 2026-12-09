@@ -57,7 +57,7 @@ jobs:
           if [ "$PATCH" -gt 0 ]; then
             N=$(gh api "repos/$REPO/git/matching-refs/tags/v${V}-b" --jq 'length' 2>/dev/null || echo 0)
             [ "$N" -gt 0 ] 2>/dev/null && BUILD=$((PATCH*100+N)) || BUILD=$PATCH
-            echo "build 号：$BUILD（上游同版本 build=$PATCH，已有本地构建 $N 次）"
+            echo "build 号：${BUILD}（上游同版本 build=${PATCH}，已有本地构建 ${N} 次）"
           else
             BUILD="${GITHUB_RUN_NUMBER}"
             echo "上游 tag 无构建号段，build 回退为 run 号 $BUILD"
