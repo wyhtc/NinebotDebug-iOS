@@ -24,10 +24,10 @@
       "versions": [
         {
           "version": "2.8.0.72",
-          "buildVersion": "3",
+          "buildVersion": "7201",
           "date": "2026-12-09",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS-v2/releases/download/v2.8.0.72-b3/NinebotDebug-unsigned.ipa",
-          "size": 8559561,
+          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS-v2/releases/download/v2.8.0.72-b5/NinebotDebug-unsigned.ipa",
+          "size": 8559565,
           "minOSVersion": "16.0"
         }
       ],
@@ -40,10 +40,10 @@
       "version": "2.8.0.72",
       "versionDate": "2026-12-09",
       "versionDescription": "首次发布：协议自检闸门、直连上次设备、新图标。",
-      "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS-v2/releases/download/v2.8.0.72-b3/NinebotDebug-unsigned.ipa",
-      "size": 8559561,
+      "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS-v2/releases/download/v2.8.0.72-b5/NinebotDebug-unsigned.ipa",
+      "size": 8559565,
       "minOSVersion": "16.0",
-      "buildVersion": "3"
+      "buildVersion": "7201"
     }
   ],
   "news": []
