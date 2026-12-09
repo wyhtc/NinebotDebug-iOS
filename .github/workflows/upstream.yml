@@ -53,6 +53,14 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            const core = require('@actions/core');
+            const repo = await github.rest.repos.get({
+              owner: context.repo.owner, repo: context.repo.repo
+            });
+            if (!repo.data.has_issues) {
+              core.warning('仓库已关闭 Issues，跳过告警（Settings → Features 勾选 Issues 即可）');
+              return;
+            }
             const body = fs.readFileSync('/tmp/issue.md', 'utf8');
             await github.rest.issues.create({
               owner: context.repo.owner,

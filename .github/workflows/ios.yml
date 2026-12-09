@@ -4,6 +4,13 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: 检出并构建的分支（自动同步后用于构建合并后的 main）
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -14,6 +21,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - name: Preflight (firmware hashes + catalog)
         run: sh scripts/preflight.sh
@@ -31,7 +40,7 @@ jobs:
         id: build
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
             export MARKETING_VERSION="2.8.0.${GITHUB_RUN_NUMBER}"
           fi
           echo "MARKETING_VERSION=${MARKETING_VERSION:-2.8.0}" >> "$GITHUB_ENV"
@@ -65,7 +74,7 @@ jobs:
           retention-days: 30
 
       - name: Publish release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request'
         uses: ncipollo/release-action@v1
         with:
           tag: v${{ env.MARKETING_VERSION }}
@@ -75,7 +84,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Refresh AltStore source
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           SIZE=$(wc -c < NinebotDebug-unsigned.ipa | tr -d ' ')
