@@ -44,31 +44,22 @@ jobs:
             echo "上游暂无 Release，回退 project.yml 版本：$V"
           fi
 
-          # tag 若已存在（同一上游版本重复构建），追加构建号保留历史
+          # 每个版本号只对应一条 Release：同一上游版本重复构建时就地更新该 Release（覆盖 IPA）
           TAG="v${V}"
-          if gh api "repos/$REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
-            TAG="v${V}-b${GITHUB_RUN_NUMBER}"
-            echo "tag $TAG 已存在，改用 $TAG 保留历史"
-          fi
 
-          # build 号必须不小于上游（AltStore 按 version+build 判断是否更新）
-          # 上游 tag 形如 v2.8.0.72 → build 取末段 72；同版本重复构建用 72xx 保证单调递增
+          # build 号必须 ≥ 上游（AltStore 按 version+build 判断是否更新）
+          # 上游 tag 形如 v2.8.0.72 → build = 72*100000 + run 号：既大于上游的 72，又随每次构建递增
+          # （旧包会被就地覆盖，所以 build 是唯一能被 AltStore 感知"有新包"的信号）
           PATCH=$(echo "$V" | awk -F. '{print ($4==""?0:$4)}')
           if [ "$PATCH" -gt 0 ]; then
-            N=$(gh api "repos/$REPO/git/matching-refs/tags/v${V}-b" --jq 'length' 2>/dev/null || echo 0)
-            [ "$N" -gt 0 ] 2>/dev/null && BUILD=$((PATCH*100+N)) || BUILD=$PATCH
-            echo "build 号：${BUILD}（上游同版本 build=${PATCH}，已有本地构建 ${N} 次）"
+            BUILD=$((PATCH*100000 + GITHUB_RUN_NUMBER))
+            echo "build 号：${BUILD}（上游同版本 build=${PATCH}）"
           else
             BUILD="${GITHUB_RUN_NUMBER}"
-            echo "上游 tag 无构建号段，build 回退为 run 号 $BUILD"
+            echo "上游 tag 无构建号段，build 回退为 run 号 ${BUILD}"
           fi
 
-          # 同一上游版本重复构建时，发布名带上 build 号，避免多个 Release 同名
-          if [ "$TAG" != "v${V}" ]; then
-            REL_NAME="No.9调试 ${V} (build ${BUILD})"
-          else
-            REL_NAME="No.9调试 ${V}"
-          fi
+          REL_NAME="No.9调试 ${V}"
 
           echo "MARKETING_VERSION=$V" >> "$GITHUB_ENV"
           echo "BUILD=$BUILD" >> "$GITHUB_ENV"
@@ -126,7 +117,7 @@ jobs:
         with:
           tag: ${{ env.TAG }}
           name: ${{ env.REL_NAME }}
-          body: "自动构建的未签名 IPA（版本与上游 Release 对齐）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          body: "自动构建的未签名 IPA（版本与上游 Release 对齐，build ${{ env.BUILD }}）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
           artifacts: NinebotDebug-unsigned.ipa
           token: ${{ secrets.GITHUB_TOKEN }}
 
