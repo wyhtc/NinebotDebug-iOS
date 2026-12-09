@@ -51,7 +51,20 @@ jobs:
             echo "tag $TAG 已存在，改用 $TAG 保留历史"
           fi
 
+          # build 号必须不小于上游（AltStore 按 version+build 判断是否更新）
+          # 上游 tag 形如 v2.8.0.72 → build 取末段 72；同版本重复构建用 72xx 保证单调递增
+          PATCH=$(echo "$V" | awk -F. '{print ($4==""?0:$4)}')
+          if [ "$PATCH" -gt 0 ]; then
+            N=$(gh api "repos/$REPO/git/matching-refs/tags/v${V}-b" --jq 'length' 2>/dev/null || echo 0)
+            [ "$N" -gt 0 ] 2>/dev/null && BUILD=$((PATCH*100+N)) || BUILD=$PATCH
+            echo "build 号：$BUILD（上游同版本 build=$PATCH，已有本地构建 $N 次）"
+          else
+            BUILD="${GITHUB_RUN_NUMBER}"
+            echo "上游 tag 无构建号段，build 回退为 run 号 $BUILD"
+          fi
+
           echo "MARKETING_VERSION=$V" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -77,7 +90,7 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build \
             MARKETING_VERSION="${MARKETING_VERSION:-2.8.0}" \
-            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            CURRENT_PROJECT_VERSION="${BUILD}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -115,7 +128,7 @@ jobs:
           set -euo pipefail
           SIZE=$(wc -c < NinebotDebug-unsigned.ipa | tr -d ' ')
           VERSION="${MARKETING_VERSION}"
-          python3 - "$SIZE" "$VERSION" "$GITHUB_RUN_NUMBER" "${TAG}" "${GITHUB_REPOSITORY}" <<'PY'
+          python3 - "$SIZE" "$VERSION" "${BUILD}" "${TAG}" "${GITHUB_REPOSITORY}" <<'PY'
           import json, sys, datetime
           size, version, build, tag, repo = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           path = 'altstore/source.json'
