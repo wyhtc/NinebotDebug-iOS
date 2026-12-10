@@ -29,14 +29,6 @@
           "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.2.74/NinebotDebug-unsigned.ipa",
           "size": 17495640,
           "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.2.11",
-          "buildVersion": "11",
-          "date": "2026-12-10",
-          "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/NinebotDebug-unsigned.ipa",
-          "size": 17495634,
-          "minOSVersion": "16.0"
         }
       ],
       "appPermissions": {
