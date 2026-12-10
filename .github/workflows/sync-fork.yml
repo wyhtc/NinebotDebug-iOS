@@ -1,14 +1,21 @@
 name: Sync fork & rebuild
 
 # 上游 Jun28-CncU/NinebotDebug-iOS 有更新时，自动 Sync fork（快进/合并）到本仓库 main，
-# 然后直接调用 ios.yml 出包（push 方式不会触发 workflow，所以必须显式调用）。
+# 然后直接调用 ios.yml 出包（用 GITHUB_TOKEN 推送不会触发 push 事件，所以必须显式调用）。
+#
+# 稳定性设计：
+#   - .gitattributes 中 ios.yml / altstore/source.json 用 merge=ours，上游改这两个文件也不会冲突
+#   - push 带重试（构建期间 AltStore bot 可能向 main 推提交，直接 push 会被拒）
+#   - 真出现无法自动解决的冲突时开 issue 告警，而不是让流程无声变红
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    # 每 30 分钟；避开 :00/:30 整点高峰，减少 GitHub 调度延迟
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: sync-fork
@@ -30,6 +37,8 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 让 .gitattributes 里的 merge=ours 生效
+          git config merge.ours.driver true
 
       - name: Fetch upstream
         run: |
@@ -40,9 +49,13 @@ jobs:
 
       - name: Sync
         id: sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           echo "changed=false" >> "$GITHUB_OUTPUT"
+
           BEHIND=$(git rev-list --count HEAD..upstream/main)
           AHEAD=$(git rev-list --count upstream/main..HEAD)
           echo "落后上游 $BEHIND 个提交，本地领先 $AHEAD 个"
@@ -53,22 +66,55 @@ jobs:
             exit 0
           fi
 
+          merged=0
           if git merge --ff-only -q upstream/main 2>/dev/null; then
             echo "快进合并成功"
+            merged=1
           elif git merge --no-edit -q -m "Sync fork: 合并上游 Jun28-CncU/NinebotDebug-iOS" upstream/main; then
             echo "合并提交成功"
-          else
-            git merge --abort || true
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            merged=1
+          fi
+
+          if [ "$merged" -ne 1 ]; then
+            PATHS=$(git diff --name-only --diff-filter=U | head -10 || true)
+            git merge --abort 2>/dev/null || true
+            gh issue create --repo "$REPO" \
+              --title "自动同步冲突 · 需人工处理（$(date -u +%m-%d\ %H:%M) UTC）" \
+              --body "同步上游 \`Jun28-CncU/NinebotDebug-iOS\` 时出现无法自动解决的冲突，已中止，未出包。
+
+          冲突文件：
+          \`\`\`
+          ${PATHS:-（无法列出）}
+          \`\`\`
+
+          处理：本地 \`git merge upstream/main\` 解决后推送 main，或交给助手处理。解决后本 issue 可关闭。" \
+              2>&1 || echo "::warning::冲突告警 issue 创建失败（Issues 是否已开启？）"
             echo "::error::上游与本地冲突，已中止，需人工处理"
             exit 1
           fi
 
-          git push origin HEAD:main
+          # 推送带重试：构建过程中 AltStore bot 可能已向 main 提交
+          pushed=0
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then pushed=1; break; fi
+            echo "push 被拒，第 $i 次重试（先 rebase 到远端）"
+            git fetch -q origin main || true
+            if ! git rebase -q origin/main; then
+              git rebase --abort 2>/dev/null || true
+              echo "::error::rebase 到远端失败"
+              break
+            fi
+            sleep 3
+          done
+          if [ "$pushed" -ne 1 ]; then
+            echo "::error::推送 main 失败（重试 3 次仍未成功）"
+            exit 1
+          fi
+
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
   build:
-    name: Build IPA (merged main)
+    name: Build IPA (synced main)
     needs: sync
     if: needs.sync.outputs.changed == 'true'
     uses: ./.github/workflows/ios.yml

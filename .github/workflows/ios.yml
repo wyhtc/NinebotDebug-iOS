@@ -165,4 +165,11 @@ jobs:
           git add altstore/source.json
           git diff --cached --quiet || git commit -m "chore: refresh AltStore source [skip ci]"
           # checkout 后是分离 HEAD，必须显式指定目标分支
-          git push origin HEAD:main || echo "::warning::AltStore 源推送失败（可能落后于远端）"
+          # 构建期间可能有并发提交，推送带重试
+          for i in 1 2 3; do
+            git push origin HEAD:main && break
+            echo "AltStore 源推送被拒，第 $i 次重试"
+            git fetch -q origin main || true
+            git rebase -q origin/main || { git rebase --abort 2>/dev/null || true; echo "::warning::AltStore 源推送失败（rebase 冲突）"; break; }
+            sleep 2
+          done

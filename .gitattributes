@@ -1,0 +1,4 @@
+# 这两个文件由本仓库的流水线自己维护，同步上游时忽略上游改动、保留本地版本，
+# 避免每次都因同一文件被两边修改而合并冲突（CI 与 AltStore 源）。
+.github/workflows/ios.yml merge=ours
+altstore/source.json merge=ours
