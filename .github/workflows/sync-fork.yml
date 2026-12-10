@@ -70,9 +70,17 @@ jobs:
           if git merge --ff-only -q upstream/main 2>/dev/null; then
             echo "快进合并成功"
             merged=1
-          elif git merge --no-edit -q -m "Sync fork: 合并上游 Jun28-CncU/NinebotDebug-iOS" upstream/main; then
-            echo "合并提交成功"
-            merged=1
+          else
+            # 普通合并：冲突一律取本地（-X ours），避免上游改 CI 时打断同步
+            OLDHEAD=$(git rev-parse HEAD)
+            if git merge --no-commit --no-ff -X ours -q upstream/main 2>/dev/null; then
+              # 受保护文件无条件保持本地版本（上游对它们的改动不采用，由本仓库流水线自己维护）
+              git checkout "$OLDHEAD" -- .github/workflows/ios.yml altstore/source.json 2>/dev/null || true
+              git add -A
+              git commit -q --allow-empty -m "Sync fork: 合并上游 Jun28-CncU/NinebotDebug-iOS"
+              echo "合并提交成功（CI 与 AltStore 文件保留本地版本）"
+              merged=1
+            fi
           fi
 
           if [ "$merged" -ne 1 ]; then
