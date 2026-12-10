@@ -60,10 +60,12 @@ jobs:
           fi
 
           REL_NAME="No.9调试 ${V}"
+          IPA_NAME="NinebotDebug-${V}-unsigned.ipa"
 
           echo "MARKETING_VERSION=$V" >> "$GITHUB_ENV"
           echo "BUILD=$BUILD" >> "$GITHUB_ENV"
           echo "REL_NAME=$REL_NAME" >> "$GITHUB_ENV"
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -99,16 +101,16 @@ jobs:
         run: |
           APP="build/Build/Products/Release-iphoneos/NinebotDebug.app"
           test -d "$APP"
-          rm -rf Payload NinebotDebug-unsigned.ipa
+          rm -rf Payload *.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry NinebotDebug-unsigned.ipa Payload
-          ls -lh NinebotDebug-unsigned.ipa
+          zip -qry "$IPA_NAME" Payload
+          ls -lh "$IPA_NAME"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NinebotDebug-unsigned-ipa
-          path: NinebotDebug-unsigned.ipa
+          name: ${{ env.IPA_NAME }}
+          path: ${{ env.IPA_NAME }}
           retention-days: 30
 
       - name: Publish release
@@ -120,28 +122,35 @@ jobs:
           NOTE="自动构建的未签名 IPA（版本与上游 Release 对齐，build ${BUILD}）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
           # 每个版本号只保留一条 Release：已存在就覆盖资产，不存在才新建
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" NinebotDebug-unsigned.ipa --clobber --repo "$GITHUB_REPOSITORY"
+            # 清掉本 Release 里其它 .ipa 资产（旧命名遗留），保证只留一个包
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name' 2>/dev/null | while read -r n; do
+                [ -z "$n" ] && continue
+                [ "$n" = "$IPA_NAME" ] && continue
+                case "$n" in *.ipa) gh release delete-asset "$TAG" "$n" --repo "$GITHUB_REPOSITORY" || true ;; esac
+              done
+            gh release upload "$TAG" "$IPA_NAME" --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$TAG" --title "$REL_NAME" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
-            echo "已就地更新 Release ${TAG}"
+            echo "已就地更新 Release ${TAG}：${IPA_NAME}"
           else
-            gh release create "$TAG" NinebotDebug-unsigned.ipa --title "$REL_NAME" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
-            echo "已新建 Release ${TAG}"
+            gh release create "$TAG" "$IPA_NAME" --title "$REL_NAME" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
+            echo "已新建 Release ${TAG}：${IPA_NAME}"
           fi
 
       - name: Refresh AltStore source
         if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
-          SIZE=$(wc -c < NinebotDebug-unsigned.ipa | tr -d ' ')
+          SIZE=$(wc -c < "$IPA_NAME" | tr -d ' ')
           VERSION="${MARKETING_VERSION}"
-          python3 - "$SIZE" "$VERSION" "${BUILD}" "${TAG}" "${GITHUB_REPOSITORY}" <<'PY'
+          python3 - "$SIZE" "$VERSION" "${BUILD}" "${TAG}" "${GITHUB_REPOSITORY}" "${IPA_NAME}" <<'PY'
           import json, sys, datetime
-          size, version, build, tag, repo = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+          size, version, build, tag, repo, ipa = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
           path = 'altstore/source.json'
           data = json.load(open(path))
           app = data['apps'][0]
           today = datetime.date.today().isoformat()
-          url = f"https://github.com/{repo}/releases/download/{tag}/NinebotDebug-unsigned.ipa"
+          url = f"https://github.com/{repo}/releases/download/{tag}/{ipa}"
 
           app['version'] = version
           app['buildVersion'] = build
