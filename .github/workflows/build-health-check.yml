@@ -1,0 +1,108 @@
+name: Build health check
+
+# 定时检查「最近一次已结束的 iOS 构建」，异常开 issue，恢复自动关闭。
+# 注意：仓库需在 Settings → Features 勾选 Issues，否则脚本会提示并跳过。
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: "自测用：假装最近一次构建失败，验证告警 issue 链路"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: build-health-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check latest build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect latest finished build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SIMULATE: ${{ inputs.simulate_failure }}
+        run: |
+          set -euo pipefail
+
+          HAS_ISSUES=$(gh api "repos/$REPO" --jq '.has_issues')
+          if [ "$HAS_ISSUES" != "true" ]; then
+            echo "::warning::仓库已关闭 Issues，无法创建告警。请在 Settings → Features 勾选 Issues。"
+            exit 0
+          fi
+
+          LATEST=$(gh api "repos/$REPO/actions/workflows/ios.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status=="completed")][0]
+                  | "\(.id)|\(.conclusion)|\(.head_sha)|\(.html_url)"')
+          if [ "${SIMULATE:-false}" = "true" ]; then
+            LATEST="0|failure|simulated00000000000000000000000000000000|https://github.com/${REPO}/actions"
+            echo "::warning::模拟失败模式（仅自测告警链路用）"
+          fi
+          echo "最近一次已结束的构建：$LATEST"
+          [ -n "$LATEST" ] || { echo "还没有已结束的构建"; exit 0; }
+
+          RUN_ID=$(echo "$LATEST" | cut -d'|' -f1)
+          CONCL=$(echo "$LATEST"  | cut -d'|' -f2)
+          SHA=$(echo "$LATEST"    | cut -d'|' -f3)
+          URL=$(echo "$LATEST"    | cut -d'|' -f4)
+          SHORT="${SHA:0:7}"
+
+          if [ "${SIMULATE:-false}" = "true" ]; then
+            SHA="self-test"
+            URL="https://github.com/${REPO}/actions"
+          fi
+
+          if [ "$CONCL" = "success" ]; then
+            echo "最近一次构建成功（$SHORT），关闭历史告警"
+            IDS=$(gh issue list --repo "$REPO" --state open --limit 20 \
+                   --search "iOS 构建异常 in:title" --json number --jq '.[].number' || true)
+            for N in $IDS; do
+              gh issue close "$N" --repo "$REPO" --comment "构建已恢复成功（$URL），自动关闭。"
+            done
+            exit 0
+          fi
+
+          SUCCESS_SHA=$(gh api "repos/$REPO/actions/workflows/ios.yml/runs?per_page=20&status=success" \
+            --jq '.workflow_runs[0].head_sha // ""')
+          if [ "$SHA" = "$SUCCESS_SHA" ]; then
+            echo "该提交此前成功过，本次失败不告警"
+            exit 0
+          fi
+
+          TITLE="iOS 构建异常 · $SHORT"
+          if [ "${SIMULATE:-false}" != "true" ] && gh issue list --repo "$REPO" --state all --limit 20 \
+               --search "iOS 构建异常 $SHORT in:title" | grep -q .; then
+            echo "该提交已报过，跳过"
+            exit 0
+          fi
+
+          FAILED=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '[.jobs[].steps[] | select(.conclusion=="failure") | "\(.number). \(.name)"] | join("\n")' 2>/dev/null || echo "")
+          [ -n "$FAILED" ] || FAILED="（无失败步骤：job 从未分配到 runner，常见于 macOS 排队超时被取消）"
+
+          BODY=$(cat <<EOF
+          最近一次已结束的 iOS 构建**未成功**，Release 停在上一个成功版本。
+
+          - 结论：\`$CONCL\`
+          - 提交：\`$SHA\`
+          - 日志：$URL
+
+          ### 失败步骤
+          \`\`\`
+          ${FAILED}
+          \`\`\`
+
+          处理：到 Actions 页点 \`Build unsigned IPA\` 的 Run workflow 重试，或推一次提交触发。成功后本 issue 自动关闭。
+          EOF
+          )
+          gh issue create --repo "$REPO" --title "$TITLE" --body "$BODY"
+          echo "已创建告警 issue：$TITLE"

@@ -1,0 +1,78 @@
+name: Sync fork & rebuild
+
+# 上游 Jun28-CncU/NinebotDebug-iOS 有更新时，自动 Sync fork（快进/合并）到本仓库 main，
+# 然后直接调用 ios.yml 出包（push 方式不会触发 workflow，所以必须显式调用）。
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-fork
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync fork from upstream
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git 2>/dev/null || \
+            git remote set-url upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git
+          git fetch --no-tags upstream main
+
+      - name: Sync
+        id: sync
+        run: |
+          set -euo pipefail
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          BEHIND=$(git rev-list --count HEAD..upstream/main)
+          AHEAD=$(git rev-list --count upstream/main..HEAD)
+          echo "落后上游 $BEHIND 个提交，本地领先 $AHEAD 个"
+          git log -1 --format='上游 HEAD: %h %s (%ci)' upstream/main
+
+          if [ "$BEHIND" -eq 0 ]; then
+            echo "已是最新，无需升级"
+            exit 0
+          fi
+
+          if git merge --ff-only -q upstream/main 2>/dev/null; then
+            echo "快进合并成功"
+          elif git merge --no-edit -q -m "Sync fork: 合并上游 Jun28-CncU/NinebotDebug-iOS" upstream/main; then
+            echo "合并提交成功"
+          else
+            git merge --abort || true
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::error::上游与本地冲突，已中止，需人工处理"
+            exit 1
+          fi
+
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build IPA (merged main)
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    uses: ./.github/workflows/ios.yml
+    with:
+      ref: main
+    permissions:
+      contents: write
