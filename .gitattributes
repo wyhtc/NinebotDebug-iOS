@@ -2,3 +2,5 @@
 # 避免每次都因同一文件被两边修改而合并冲突（CI 与 AltStore 源）。
 .github/workflows/ios.yml merge=ours
 altstore/source.json merge=ours
+# 上游会自动改写这个跟踪文件，保留本地版本避免 modify/delete 冲突
+.upstream-sha merge=ours
