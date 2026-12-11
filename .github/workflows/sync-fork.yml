@@ -9,8 +9,8 @@ name: Sync fork & rebuild
 #   - 真出现无法自动解决的冲突时开 issue 告警，而不是让流程无声变红
 on:
   schedule:
-    # 每 30 分钟；避开 :00/:30 整点高峰，减少 GitHub 调度延迟
-    - cron: '7,37 * * * *'
+    # 每 15 分钟（偏移 :03/:18/:33/:48，避开整点高峰）；加密是因为 GitHub 会跳过/延迟定时任务
+    - cron: '3,18,33,48 * * * *'
   workflow_dispatch:
 
 permissions:
