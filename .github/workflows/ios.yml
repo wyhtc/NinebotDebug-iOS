@@ -182,3 +182,129 @@ jobs:
             git rebase -q origin/main || { git rebase --abort 2>/dev/null || true; echo "::warning::AltStore 源推送失败（rebase 冲突）"; break; }
             sleep 2
           done
+
+      - name: Notify (PushPlus / Bark / WeCom)
+        if: github.event_name != 'pull_request'
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          BARK_URL: ${{ secrets.BARK_URL }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          ver   = os.environ.get('MARKETING_VERSION', '')
+          build = os.environ.get('BUILD', '')
+          tag   = os.environ.get('TAG', '')
+          name  = os.environ.get('IPA_NAME', '')
+          repo  = os.environ.get('GITHUB_REPOSITORY', '')
+
+          size = os.path.getsize(name) if name and os.path.exists(name) else 0
+          down = f"https://github.com/{repo}/releases/download/{tag}/{name}"
+          rel  = f"https://github.com/{repo}/releases/tag/{tag}"
+
+          title = f"九号调试 {ver} 编译完成"
+          body  = (f"版本 {ver}（build {build}）\n"
+                   f"文件 {name}（{size // 1024} KB）\n\n"
+                   f"下载：{down}\n"
+                   f"Release：{rel}")
+
+          def post(url, payload):
+              req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                                           headers={'Content-Type': 'application/json'})
+              return urllib.request.urlopen(req, timeout=15).read().decode()
+
+          sent = []
+
+          pp = os.environ.get('PUSHPLUS_TOKEN', '').strip()
+          if pp:
+              try:
+                  post('https://www.pushplus.plus/send',
+                       {'token': pp, 'title': title, 'template': 'html',
+                        'content': body.replace('\n', '<br>')})
+                  sent.append('PushPlus(微信)')
+              except Exception as e:
+                  print('PushPlus 推送失败:', e)
+
+          bk = os.environ.get('BARK_URL', '').strip()
+          if bk:
+              try:
+                  post(bk.rstrip('/'), {'title': title, 'body': body,
+                                        'group': '九号调试', 'url': down, 'level': 'timeSensitive'})
+                  sent.append('Bark(iPhone)')
+              except Exception as e:
+                  print('Bark 推送失败:', e)
+
+          wc = os.environ.get('WECOM_WEBHOOK', '').strip()
+          if wc:
+              try:
+                  post(wc, {'msgtype': 'text', 'text': {'content': f"{title}\n{body}"}})
+                  sent.append('企业微信')
+              except Exception as e:
+                  print('企业微信推送失败:', e)
+
+          tk, tc = os.environ.get('TG_BOT_TOKEN', '').strip(), os.environ.get('TG_CHAT_ID', '').strip()
+          if tk and tc:
+              try:
+                  post(f'https://api.telegram.org/bot{tk}/sendMessage',
+                       {'chat_id': tc, 'text': f"{title}\n{body}"})
+                  sent.append('Telegram')
+              except Exception as e:
+                  print('Telegram 推送失败:', e)
+
+          print('已推送渠道:', '、'.join(sent) if sent else '（未配置任何通知渠道，跳过）')
+          PY
+
+      - name: Notify failure
+        if: failure()
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          BARK_URL: ${{ secrets.BARK_URL }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          repo = os.environ.get('GITHUB_REPOSITORY', '')
+          run  = os.environ.get('GITHUB_RUN_ID', '')
+          url  = f"https://github.com/{repo}/actions/runs/{run}"
+          title = "九号调试 编译失败"
+          body  = f"这次构建没有成功，Release 停在上一个能用的版本。\n\n日志：{url}"
+
+          def post(u, payload):
+              req = urllib.request.Request(u, data=json.dumps(payload).encode(),
+                                           headers={'Content-Type': 'application/json'})
+              return urllib.request.urlopen(req, timeout=15).read().decode()
+
+          ok = []
+          def try_post(label, fn):
+              try:
+                  fn(); ok.append(label)
+              except Exception as e:
+                  print(label, '推送失败:', e)
+
+          pp = os.environ.get('PUSHPLUS_TOKEN', '').strip()
+          if pp:
+              try_post('PushPlus(微信)', lambda: post('https://www.pushplus.plus/send',
+                  {'token': pp, 'title': title, 'template': 'html', 'content': body.replace('\n', '<br>')}))
+
+          bk = os.environ.get('BARK_URL', '').strip()
+          if bk:
+              try_post('Bark(iPhone)', lambda: post(bk.rstrip('/'),
+                  {'title': title, 'body': body, 'group': '九号调试', 'url': url, 'level': 'timeSensitive'}))
+
+          wc = os.environ.get('WECOM_WEBHOOK', '').strip()
+          if wc:
+              try_post('企业微信', lambda: post(wc, {'msgtype': 'text', 'text': {'content': f"{title}\n{body}"}}))
+
+          tk, tc = os.environ.get('TG_BOT_TOKEN', '').strip(), os.environ.get('TG_CHAT_ID', '').strip()
+          if tk and tc:
+              try_post('Telegram', lambda: post(f'https://api.telegram.org/bot{tk}/sendMessage',
+                  {'chat_id': tc, 'text': f"{title}\n{body}"}))
+
+          print('已推送渠道:', '、'.join(ok) if ok else '（未配置任何通知渠道）')
+          PY
