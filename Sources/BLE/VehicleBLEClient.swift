@@ -117,9 +117,15 @@ final class VehicleBLEClient: NSObject {
         central = CBCentralManager(
             delegate: self,
             queue: queue,
-            options: [CBCentralManagerOptionShowPowerAlertKey: true]
+            options: [
+                CBCentralManagerOptionShowPowerAlertKey: true,
+                // App 被系统回收后，靠 BLE 事件重新拉起并恢复连接（刷机时尤其重要）
+                CBCentralManagerOptionRestoreIdentifierKey: VehicleBLEClient.restoreIdentifier,
+            ]
         )
     }
+
+    static let restoreIdentifier = "com.reawork.tftpatcher.central"
 
     // MARK: - 扫描
 
@@ -1010,6 +1016,19 @@ import Foundation
 import CoreBluetooth
 
 extension VehicleBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
+
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        guard let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral],
+              let target = restored.first else { return }
+        emitLog("[BLE] 系统恢复会话：\(target.name ?? target.identifier.uuidString)")
+        peripheral = target
+        target.delegate = self
+        deviceName = target.name ?? deviceName
+        if target.state == .connected {
+            connected = true
+            target.discoverServices(nil)
+        }
+    }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         DispatchQueue.main.async { self.onBluetoothState?(central.state) }

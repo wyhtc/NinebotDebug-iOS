@@ -11,13 +11,15 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     case f2z110max = "F2z 110 Max"
     case cz90 = "Cz90"
     case mzmax2025 = "MZMAX2025"
+    case nzmix = "NZMIX"
+    case f90m = "F90M / 老款 FZMix"
 
     var id: String { rawValue }
 
     var isMzMix: Bool { self == .mzmix2024 || self == .untested }
     var hasVoltageOptions: Bool { isMzMix }
     /// 2.7.9 起：TFT v342 属于 F2z 110；F2z 110 Max 没有 TFT，也没有救砖包。
-    var hasTFT: Bool { isMzMix || self == .f2z110 || self == .mz3_30 }
+    var hasTFT: Bool { isMzMix || self == .f2z110 || self == .mz3_30 || self == .fz330 || self == .mzmax2025 }
     var hasRescue: Bool { self == .f2z110 }
 
     var subtitle: String {
@@ -32,12 +34,17 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .f2z110max: return "F2z 110 Max v2401"
         case .cz90: return "Cz90 DIS v1323"
         case .mzmax2025: return "MZMAX2025 候选"
+        case .nzmix: return "NZMIX 第三方 v3.14 / v3.18"
+        case .f90m: return "F90M 解速 v2.5.11"
         }
     }
 
     var isThirdPartySpeed: Bool {
-        self == .mmax2 || self == .mzmix25
+        self == .mmax2 || self == .mzmix25 || self == .nzmix || self == .f90m
     }
+
+    /// F90M 只有解速固件，没有原厂包
+    var hasStock: Bool { self != .f90m }
 }
 
 struct FirmwareAsset {
@@ -49,9 +56,14 @@ struct FirmwareAsset {
     let size: Int
     let label: String
     let thirdParty: Bool
+    /// true = 这个包解不开（非本机 TEA key），按上游原始字节原样发送，只校验 SHA-256
+    var passthrough: Bool = false
 
     /// App 内保存的是解密后的固件，写入前再加密；这样 IPA 能被 zip 正常压缩。
-    var plainFileName: String { fileName.replacingOccurrences(of: ".bin", with: ".fw") }
+    /// 透传资产仍然存 .bin 原文件。
+    var plainFileName: String {
+        passthrough ? fileName : fileName.replacingOccurrences(of: ".bin", with: ".fw")
+    }
     var shortName: String { fileName.replacingOccurrences(of: "_blueEncrypt.bin", with: "") }
 }
 
@@ -122,6 +134,32 @@ enum FirmwareCatalog {
         sha256: "86c6906a5bc358d158902eb5a68ec6f907bdede15a8ec4c1679dd892b9a1691f",
         plainSha256: "81e03e9b76b450aca98332487971b1fbbe967068733ca205c37f2c83b52cef6d",
         size: 392_968, label: "灯效固件 v7（DIS v601）", thirdParty: false
+    )
+
+    // MARK: 2.8.4 新增（第三方上传）
+
+    /// 原厂 v3.18：过不了本机 TEA 解密校验（上游 README 明确说明），原样透传
+    static let nzmixStock = FirmwareAsset(
+        fileName: "NZMIX_DIS_v318_stock.bin",
+        sha256: "1e38af0528ecd3727ba160701afa93f089bee0ffbb3f7b97a86c382d15760cd5",
+        plainSha256: "",
+        size: 102_408, label: "NZMIX 原厂 v3.18（原样透传）", thirdParty: true,
+        passthrough: true
+    )
+
+    static let nzmixDisplay = FirmwareAsset(
+        fileName: "NZMIX_DIS_v314_displayv4.bin",
+        sha256: "d074a84e0ce663bb2f620964222ac7c4d69b177df6d53a136374b70f42503d67",
+        plainSha256: "9fcc92dbf17f647a59ad0ef94f72695950831e8bee81d01b11025caf1effc063",
+        size: 102_408, label: "NZMIX 显示 v3.14（第三方）", thirdParty: true
+    )
+
+    /// F90M / 老款 FZMix：只有解速固件，没有原厂包
+    static let f90mSpeed = FirmwareAsset(
+        fileName: "F90M_DIS_v2_5_11_speed.bin",
+        sha256: "a55c25797249abb41282b1095c1d096d46562d8d8e8e663c3e4d99c56ea9a12c",
+        plainSha256: "984ff4793011bc3033bc46e4097adf4b61338697dd3dbf376ac476c1743e683c",
+        size: 103_688, label: "F90M 解速 v2.5.11（第三方）", thirdParty: true
     )
 
     // MARK: 2.8.2 新增
@@ -275,6 +313,8 @@ enum FirmwareCatalog {
         case .fz330: return fz330Stock
         case .cz90: return cz90Stock
         case .mzmax2025: return mzmax2025Candidate
+        case .nzmix: return nzmixStock
+        case .f90m: return f90mSpeed
         case .mmax2: return mmax2Stock
         case .mzmix25: return mzmix25Stock
         case .f2z110: return f2zStock
@@ -289,6 +329,8 @@ enum FirmwareCatalog {
         case .fz330: return fz330Speed
         case .cz90: return cz90Speed
         case .mzmax2025: return mzmax2025Candidate
+        case .nzmix: return nzmixStock
+        case .f90m: return f90mSpeed
         case .mmax2: return mmax2Speed
         case .mzmix25: return mzmix25Speed
         case .f2z110: return f2zSpeed
@@ -306,7 +348,7 @@ enum FirmwareCatalog {
 
     static func tft(for profile: FirmwareProfile) -> FirmwareAsset? {
         if profile == .f2z110 { return f2zTft }
-        if profile == .mz3_30 { return mz3TftStock }
+        if profile == .mz3_30 || profile == .fz330 || profile == .mzmax2025 { return mz3TftStock }
         return profile.isMzMix ? tftStock : nil
     }
 
@@ -321,6 +363,24 @@ enum FirmwareCatalog {
 
     /// 只有 F2z 有救砖包：用 MZ2024 引导头包住 F2Z v865 载荷，
     /// 给那些被原厂 MZ2024 DIS 引导层拒绝 raw F2ZVCU 的车用。
+    /// 某个方案下所有可写入的固件（按文件名去重；F90M 这类 stock==speed 的不会重复）
+    static func all(for profile: FirmwareProfile) -> [FirmwareAsset] {
+        var result: [FirmwareAsset] = []
+        var seen = Set<String>()
+        let candidates: [FirmwareAsset?] = [
+            profile.hasStock ? stock(for: profile) : nil,
+            speed(for: profile),
+            voltage(for: profile, stock: true),
+            voltage(for: profile, stock: false),
+            rescue(for: profile),
+            tft(for: profile),
+        ]
+        for asset in candidates.compactMap({ $0 }) {
+            if seen.insert(asset.fileName).inserted { result.append(asset) }
+        }
+        return result
+    }
+
     static func rescue(for profile: FirmwareProfile) -> FirmwareAsset? {
         profile == .f2z110 ? f2zRescue : nil
     }
@@ -328,6 +388,15 @@ enum FirmwareCatalog {
     // MARK: - 读取与校验
 
     static func load(_ asset: FirmwareAsset) throws -> Data {
+        if asset.passthrough {
+            guard let raw = readBundled(asset.fileName) else {
+                throw BLEError.message("内置固件缺失：\(asset.fileName)")
+            }
+            guard sha256Hex(raw) == asset.sha256 else {
+                throw BLEError.message("固件 SHA-256 校验失败，已阻止写入")
+            }
+            return raw
+        }
         guard let plain = readBundled(asset.plainFileName) else {
             throw BLEError.message("内置固件缺失：\(asset.plainFileName)")
         }

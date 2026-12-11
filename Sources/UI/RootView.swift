@@ -258,14 +258,7 @@ struct RootView: View {
     }
 
     private var firmwareRows: [FirmwareAsset] {
-        [
-            FirmwareCatalog.stock(for: model.profile),
-            FirmwareCatalog.speed(for: model.profile),
-            FirmwareCatalog.voltage(for: model.profile, stock: true),
-            FirmwareCatalog.voltage(for: model.profile, stock: false),
-            FirmwareCatalog.rescue(for: model.profile),
-            FirmwareCatalog.tft(for: model.profile),
-        ].compactMap { $0 }
+        FirmwareCatalog.all(for: model.profile)
     }
 
     private func checkOK(_ asset: FirmwareAsset) -> Bool {
@@ -323,12 +316,14 @@ struct RootView: View {
                     }
                 }
 
-                Button {
-                    model.requestWrite(.disStock)
-                } label: {
-                    writeLabel("恢复原厂固件", FirmwareCatalog.stock(for: model.profile).fileName, symbol: "arrow.down.doc")
+                if model.profile.hasStock {
+                    Button {
+                        model.requestWrite(.disStock)
+                    } label: {
+                        writeLabel("恢复原厂固件", FirmwareCatalog.stock(for: model.profile).fileName, symbol: "arrow.down.doc")
+                    }
+                    .disabled(!canWrite)
                 }
-                .disabled(!canWrite)
 
                 Button {
                     model.requestWrite(.disSpeed)
@@ -424,9 +419,13 @@ struct RootView: View {
             stepHeader(3, "写入 · DIS 0x01", done: false, current: model.authenticated)
         } footer: {
             if model.authenticated {
-                Text(model.selfTestOK == true
-                     ? "内置固件已按上游 SHA-256 校验；写入前两次确认，过程中保持 App 在前台。"
-                     : "协议自检未通过，写入不可用（在「关于」里运行）。")
+                if (model.profile == .nzmix || model.profile == .f90m) {
+                    Text("该方案为第三方上传固件，容器格式与板型兼容性未经作者验证，写入前请自行确认。")
+                } else {
+                    Text(model.selfTestOK == true
+                         ? "内置固件已按上游 SHA-256 校验；写入前两次确认，过程中保持 App 在前台。"
+                         : "协议自检未通过，写入不可用（在「关于」里运行）。")
+                }
             } else {
                 Text("可以先选好固件型号，认证后即可写入。")
             }
@@ -837,7 +836,7 @@ struct RootView: View {
 
     private var aboutSection: some View {
         Section {
-            LabeledContent("版本", value: "2.8.2")
+            LabeledContent("版本", value: "2.8.4")
             Picker("外观", selection: Binding(
                 get: { model.appearance },
                 set: { model.appearance = $0; model.persistAppearance() }
@@ -900,7 +899,7 @@ struct RootView: View {
         } header: {
             Text("关于")
         } footer: {
-            Text("基于上游 Android 2.8.2 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
+            Text("基于上游 Android 2.8.4 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
         }
     }
 

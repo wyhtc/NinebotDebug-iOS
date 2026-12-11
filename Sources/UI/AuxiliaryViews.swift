@@ -42,20 +42,15 @@ struct FirmwareHashView: View {
     @ObservedObject var model: AppModel
 
     private var assets: [FirmwareAsset] {
-        [
-            FirmwareCatalog.stock(for: model.profile),
-            FirmwareCatalog.speed(for: model.profile),
-            FirmwareCatalog.voltage(for: model.profile, stock: true),
-            FirmwareCatalog.voltage(for: model.profile, stock: false),
-            FirmwareCatalog.rescue(for: model.profile),
-            FirmwareCatalog.tft(for: model.profile),
-        ].compactMap { $0 }
+        FirmwareCatalog.all(for: model.profile)
     }
 
     var body: some View {
         List {
             Section {
-                Text(FirmwareCatalog.stock(for: model.profile).fileName)
+                Text(model.profile.hasStock
+                     ? FirmwareCatalog.stock(for: model.profile).fileName
+                     : "该方案没有原厂固件（仅第三方解速包）")
                     .font(.caption2.monospaced())
                     .foregroundStyle(.secondary)
             } header: {
@@ -65,7 +60,12 @@ struct FirmwareHashView: View {
             Section {
                 ForEach(assets, id: \.fileName) { asset in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(asset.label).font(.subheadline.weight(.semibold))
+                        HStack(spacing: 6) {
+                            Text(asset.label).font(.subheadline.weight(.semibold))
+                            if asset.passthrough {
+                                Text("透传").font(.caption2.weight(.semibold)).foregroundStyle(.orange)
+                            }
+                        }
                         Text(asset.fileName)
                             .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
@@ -81,7 +81,7 @@ struct FirmwareHashView: View {
             } header: {
                 Text("固件")
             } footer: {
-                Text("上面是上游 .bin 的 SHA-256；App 内保存解密后的明文，写入前重新加密并比对这里的值。")
+                Text("上面是上游 .bin 的 SHA-256；标「原样透传」的包无法用本机密钥解密，写入时按原始字节发送，只校验哈希。")
             }
         }
         .navigationTitle("固件哈希")

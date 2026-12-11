@@ -18,8 +18,13 @@ def sha(p):
     return h.hexdigest()
 
 src = open(CATALOG).read()
+# 普通资产：fileName + sha256 + plainSha256 + size
 entries = re.findall(
     r'fileName:\s*"([^"]+\.bin)",\s*sha256:\s*"([0-9a-f]{64})",\s*plainSha256:\s*"([0-9a-f]{64})",\s*size:\s*([\d_]+)',
+    src, re.S)
+# 透传资产：passthrough: true，直接存 .bin，只校验 SHA-256
+passthrough = re.findall(
+    r'fileName:\s*"([^"]+\.bin)",\s*sha256:\s*"([0-9a-f]{64})",\s*plainSha256:\s*"[0-9a-f]*",\s*size:\s*([\d_]+),\s*label:\s*"[^"]*",\s*thirdParty:\s*\w+,\s*\n?\s*passthrough:\s*true',
     src, re.S)
 print(f"清单条目: {len(entries)}")
 
@@ -51,11 +56,25 @@ for name, bin_sha, plain_sha, size in entries:
         print(f"  OK {name}")
     os.unlink(out)
 
+for name, bin_sha, size in passthrough:
+    size = int(size.replace("_", ""))
+    path = os.path.join(FW_DIR, name)
+    seen.add(name)
+    if not os.path.exists(path):
+        fail.append(f"缺少透传固件 {name}")
+        continue
+    if os.path.getsize(path) != size:
+        fail.append(f"{name} 长度不符")
+    elif sha(path) != bin_sha:
+        fail.append(f"{name} SHA-256 与上游不一致")
+    else:
+        print(f"  OK {name} (passthrough)")
+
 for f in sorted(os.listdir(FW_DIR)):
     if f.endswith(".fw") and f not in seen:
         fail.append(f"多余固件文件 {f}")
-    if f.endswith(".bin"):
-        fail.append(f"Resources/Firmware 里不应出现 .bin：{f}")
+    if f.endswith(".bin") and f not in seen:
+        fail.append(f"Resources/Firmware 里出现未登记的 .bin：{f}")
 
 # 版本号一致性
 proj = open(os.path.join(ROOT, "project.yml")).read()
