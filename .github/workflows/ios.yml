@@ -189,6 +189,7 @@ jobs:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           BARK_URL: ${{ secrets.BARK_URL }}
           WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: |
@@ -254,6 +255,14 @@ jobs:
               except Exception as e:
                   print('Telegram 推送失败:', e)
 
+          fs = os.environ.get('FEISHU_WEBHOOK', '').strip()
+          if fs:
+              try:
+                  post(fs, {'msg_type': 'text', 'content': {'text': f"{title}\n{body}"}})
+                  sent.append('飞书')
+              except Exception as e:
+                  print('飞书推送失败:', e)
+
           print('已推送渠道:', '、'.join(sent) if sent else '（未配置任何通知渠道，跳过）')
           PY
 
@@ -263,6 +272,7 @@ jobs:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           BARK_URL: ${{ secrets.BARK_URL }}
           WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: |
@@ -305,6 +315,10 @@ jobs:
           if tk and tc:
               try_post('Telegram', lambda: post(f'https://api.telegram.org/bot{tk}/sendMessage',
                   {'chat_id': tc, 'text': f"{title}\n{body}"}))
+
+          fs = os.environ.get('FEISHU_WEBHOOK', '').strip()
+          if fs:
+              try_post('飞书', lambda: post(fs, {'msg_type': 'text', 'content': {'text': f"{title}\n{body}"}}))
 
           print('已推送渠道:', '、'.join(ok) if ok else '（未配置任何通知渠道）')
           PY
