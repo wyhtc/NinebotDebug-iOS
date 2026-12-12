@@ -79,6 +79,17 @@ final class AppModel: ObservableObject {
     @Published var powerPeak: PowerPeak.Snapshot?
     @Published var extraBusy = false
     @Published var mz3Toggle: VehicleBLEClient.Mz3SpeedToggle?
+    // 紧急制动双闪
+    @Published var emergencyEnabled = false
+    @Published var emergencyThreshold = 150      // 负功率阈值（raw <= -threshold 触发）
+    @Published var emergencyState = "未启用"
+    @Published var emergencyLastTrigger: Date?
+    @Published var emergencyMinRaw: Int?
+    @Published var emergencySamples = 0
+    private var emergencyTask: Task<Void, Never>?
+    private var emergencyFlashing = false
+    private var emergencyCooldownUntil: Date?
+    private var lightingBackup: LightingProtocol.Settings?
     @Published var lastDeviceID: UUID?
     @Published var lastDeviceName = ""
     @Published var profile: FirmwareProfile = .untested
@@ -214,6 +225,15 @@ final class AppModel: ObservableObject {
         status = "正在连接…"
         appendLog("[BLE] 连接 \(target.name) (\(target.shortIdentifier))")
         client.connect(target)
+    }
+
+    /// 离开仪表调试页时调用：停掉扫描，避免后台继续占着 BLE
+    func stopScanIfNeeded() {
+        if scanning {
+            client.stopScan()
+            scanning = false
+        }
+        showScanSheet = false
     }
 
     func disconnect() {
@@ -839,6 +859,104 @@ final class AppModel: ObservableObject {
                 status = error.localizedDescription
                 appendLog("[0xFE] 写入失败：\(error.localizedDescription)")
                 alert = AlertState(title: "切换失败", message: error.localizedDescription)
+            }
+        }
+    }
+
+    // MARK: - 紧急制动双闪
+
+    /// 用功率负值（回馈制动）当紧急制动的判据；触发时把行车灯切成红色爆闪，随后恢复。
+    func setEmergencyEnabled(_ on: Bool) {
+        emergencyEnabled = on
+        if on {
+            startEmergencyMonitor()
+        } else {
+            stopEmergencyMonitor()
+            emergencyState = "未启用"
+        }
+    }
+
+    private func startEmergencyMonitor() {
+        emergencyTask?.cancel()
+        guard authenticated else {
+            emergencyState = "请先完成认证"
+            return
+        }
+        emergencyState = "监测中"
+        appendLog("[EBS] 紧急制动双闪监测启动，阈值 raw ≤ -\(emergencyThreshold)")
+        emergencyTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                if !self.emergencyEnabled || !self.authenticated || !self.connected {
+                    await MainActor.run { self.emergencyState = "已停止" }
+                    return
+                }
+                if self.busy || self.emergencyFlashing {
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    continue
+                }
+                do {
+                    let snap = try await self.client.readPowerPeak()
+                    if snap.hasRaw {
+                        await MainActor.run {
+                            self.emergencyState = "监测中 · raw \(snap.raw) · 峰值 \(snap.peak)"
+                        }
+                        self.emergencySamples += 1
+                        if self.emergencyMinRaw == nil || snap.raw < self.emergencyMinRaw! {
+                            self.emergencyMinRaw = snap.raw
+                        }
+                        if snap.raw <= -abs(self.emergencyThreshold) {
+                            self.triggerEmergencyFlash(raw: snap.raw, manual: false)
+                        }
+                    }
+                } catch {
+                    await MainActor.run { self.emergencyState = "读取失败，重试中" }
+                }
+                try? await Task.sleep(nanoseconds: 200_000_000)
+            }
+        }
+    }
+
+    private func stopEmergencyMonitor() {
+        emergencyTask?.cancel()
+        emergencyTask = nil
+    }
+
+    func resetEmergencyStats() {
+        emergencyMinRaw = nil
+        emergencySamples = 0
+    }
+
+    func triggerEmergencyFlash(raw: Int, manual: Bool = false) {
+        guard !emergencyFlashing else { return }
+        if !manual, let until = emergencyCooldownUntil, Date() < until { return }
+        emergencyFlashing = true
+        emergencyLastTrigger = Date()
+        appendLog(manual
+                  ? "[EBS] 手动试闪（验证灯效）"
+                  : "[EBS] 检测到紧急制动（raw \(raw)），触发双闪")
+        Task {
+            defer {
+                emergencyFlashing = false
+                emergencyCooldownUntil = Date().addingTimeInterval(5)
+            }
+            do {
+                let saved = try await client.readLighting()
+                lightingBackup = saved
+                var flash = saved
+                var running = flash.running
+                running.mode = LightingProtocol.strobe
+                running.red = 255; running.green = 20; running.blue = 20
+                flash.running = running
+                _ = try await client.writeLighting(flash)
+                status = manual ? "已试闪一次" : "紧急制动双闪已触发"
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if let backup = lightingBackup {
+                    _ = try await client.writeLighting(backup)
+                    appendLog("[EBS] 灯效已恢复")
+                }
+            } catch {
+                appendLog("[EBS] 触发失败：\(error.localizedDescription)")
             }
         }
     }

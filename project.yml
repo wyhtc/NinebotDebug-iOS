@@ -23,6 +23,8 @@ targets:
     sources:
       - path: Sources
       - path: Resources/Assets.xcassets
+      - path: Resources/bfg-calibration-flow.html
+      - path: Resources/license.txt
       - path: Resources/zh-Hans.lproj
         buildPhase: resources
       - path: Resources/en.lproj

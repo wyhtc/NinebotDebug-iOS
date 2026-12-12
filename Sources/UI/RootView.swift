@@ -6,6 +6,7 @@ struct RootView: View {
     @StateObject private var model = AppModel()
     @State private var importingDIS = false
     @State private var importingTFT = false
+    @State private var showBFG = false
 
     var body: some View {
         NavigationStack {
@@ -13,24 +14,24 @@ struct RootView: View {
                 connectionSection
                 authSection
                 writeSection
-                if model.authenticated, model.profile.hasTFT {
+                if model.profile.hasTFT {
                     tftSection
-                } else if model.authenticated, model.profile == .f2z110max {
+                } else if model.profile == .f2z110max {
                     tftUnavailableSection
                 }
-                if model.authenticated, model.profile == .mz3_30 {
+                if model.profile == .mz3_30 {
                     mz3Section
                 }
-                if model.authenticated {
-                    lightSection
-                }
-                if model.authenticated, model.profile == .mzmix2024 {
+                lightSection
+                if model.profile == .mzmix2024 {
+                    emergencySection
                     throttleLightSection
                     extraSection
                 }
                 if model.busy || !model.stage.isEmpty {
                     progressSection
                 }
+                bfgSection
                 logSection
                 aboutSection
             }
@@ -45,6 +46,7 @@ struct RootView: View {
                 handleImport(result, isTFT: true)
             }
             .onAppear { model.verifyProfile() }
+
         }
         .tint(.accentColor)
         .preferredColorScheme(model.appearance.colorScheme)
@@ -531,7 +533,9 @@ struct RootView: View {
         } header: {
             Text("灯条")
         } footer: {
-            Text("命令即时生效；换颜色不变说明车机固件不接受自定义灯色。")
+            Text(model.authenticated
+                 ? "命令即时生效；换颜色不变说明车机固件不接受自定义灯色。"
+                 : "连接并认证后才能发送。")
         }
     }
 
@@ -551,6 +555,63 @@ struct RootView: View {
         .buttonStyle(.plain)
     }
 
+    private var emergencySection: some View {
+        Section {
+            Toggle("紧急制动双闪", isOn: Binding(
+                get: { model.emergencyEnabled },
+                set: { model.setEmergencyEnabled($0) }
+            ))
+            .disabled(!model.authenticated || !model.connected)
+
+            HStack {
+                Text("触发阈值")
+                Slider(value: Binding(
+                    get: { Double(model.emergencyThreshold) },
+                    set: { model.emergencyThreshold = Int($0.rounded()) }
+                ), in: 50...600, step: 10)
+                Text("-\(model.emergencyThreshold)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 52, alignment: .trailing)
+            }
+
+            LabeledContent("状态") {
+                Text(model.emergencyState)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+            }
+
+            LabeledContent("本次最低 raw") {
+                Text(model.emergencyMinRaw.map { "\($0)" } ?? "—")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(model.emergencyMinRaw.map { $0 < 0 } == true ? .orange : .secondary)
+            }
+            LabeledContent("采样次数", value: "\(model.emergencySamples)")
+
+            if let last = model.emergencyLastTrigger {
+                LabeledContent("上次触发", value: last.formatted(date: .omitted, time: .standard))
+            }
+
+            Button("试闪一次（验证灯效）") {
+                model.triggerEmergencyFlash(raw: -model.emergencyThreshold, manual: true)
+            }
+            .disabled(model.busy || !model.authenticated)
+
+            Button("重置统计") { model.resetEmergencyStats() }
+        } header: {
+            Text("紧急制动双闪")
+        } footer: {
+            if !model.connected {
+                Text("连接并可先设置参数；认证通过后才能开启监测。")
+            } else if !model.authenticated {
+                Text("车辆尚未认证，完成「认证」后才能开启监测。")
+            } else {
+                Text("监测期间每 200ms 读一次功率。刹车时电机回馈制动会让 raw 变负，低于阈值就触发：行车灯切红色爆闪 3 秒后自动恢复。阈值越大越难触发。")
+            }
+        }
+    }
+
     private var throttleLightSection: some View {
         Section {
             Button {
@@ -565,6 +626,7 @@ struct RootView: View {
             .disabled(model.throttleBusy)
 
             Toggle("启用油门爆闪", isOn: $model.throttle.enabled)
+                .disabled(!model.authenticated)
             HStack {
                 Text("阈值")
                 Slider(value: Binding(
@@ -627,7 +689,9 @@ struct RootView: View {
         } header: {
             Text("灯光 · 油门爆闪")
         } footer: {
-            Text("需要先刷「灯效固件 v7」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。")
+            Text(model.authenticated
+                 ? "需要先刷「灯效固件 v7」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
+                 : "连接并认证后才能读取或写入油门设置。")
         }
     }
 
@@ -780,6 +844,36 @@ struct RootView: View {
             Text("MZ3 速度显示 · 0xFE")
         } footer: {
             Text("先刷「可控速度显示固件」，再用开关切换。切换后回读校验，参数不一致会提示。")
+        }
+    }
+
+    private var bfgSection: some View {
+        Section {
+            Button {
+                if model.connected { model.disconnect() }
+                showBFG = true
+            } label: {
+                Label {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("电量校准（BFG）")
+                            Text("读取/校准电池参数，含写入前的备份与复核")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                } icon: {
+                    IconTile(symbol: "battery.100.bolt")
+                }
+            }
+        } header: {
+            Text("电量校准")
+        } footer: {
+            Text("打开时会先断开当前连接，避免同一台车被两条链路同时占用。")
         }
     }
 
