@@ -23,6 +23,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "2.8.4.87",
+          "buildVersion": "8700009",
+          "date": "2026-12-12",
+          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.4.87/NinebotDebug-2.8.4.87-unsigned.ipa",
+          "size": 17969939,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "2.8.4.77",
           "buildVersion": "7700008",
           "date": "2026-12-12",
@@ -45,13 +53,13 @@
           "NSBluetoothAlwaysUsageDescription": "需要蓝牙来扫描并连接九号电动车仪表。"
         }
       },
-      "version": "2.8.4.77",
+      "version": "2.8.4.87",
       "versionDate": "2026-12-12",
       "versionDescription": "首次发布：协议自检闸门、直连上次设备、新图标。",
-      "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.4.77/NinebotDebug-2.8.4.77-unsigned.ipa",
-      "size": 17752815,
+      "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.4.87/NinebotDebug-2.8.4.87-unsigned.ipa",
+      "size": 17969939,
       "minOSVersion": "16.0",
-      "buildVersion": "7700008"
+      "buildVersion": "8700009"
     }
   ],
   "news": []
