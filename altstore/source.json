@@ -24,7 +24,7 @@
       "versions": [
         {
           "version": "2.8.5.98",
-          "buildVersion": "9800010",
+          "buildVersion": "9800020",
           "date": "2026-12-13",
           "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.5.98/NinebotDebug-2.8.5.98-unsigned.ipa",
           "size": 19646566,
@@ -67,7 +67,7 @@
       "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.5.98/NinebotDebug-2.8.5.98-unsigned.ipa",
       "size": 19646566,
       "minOSVersion": "16.0",
-      "buildVersion": "9800010"
+      "buildVersion": "9800020"
     }
   ],
   "news": []
