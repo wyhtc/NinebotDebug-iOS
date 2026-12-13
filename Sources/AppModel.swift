@@ -127,7 +127,12 @@ final class AppModel: ObservableObject {
 
     init() {
         showDisclaimer = !UserDefaults.standard.bool(forKey: disclaimerKey)
-        client.onStatus = { [weak self] text in self?.status = text }
+        client.onStatus = { [weak self] text in
+            DispatchQueue.main.async {
+                guard let self, self.status != text else { return }
+                self.status = text
+            }
+        }
         client.onLog = { [weak self] text in self?.appendLog(text) }
         client.onIdentity = { [weak self] identity in self?.handleIdentity(identity) }
         client.onAuthenticated = { [weak self] in
@@ -485,14 +490,15 @@ final class AppModel: ObservableObject {
                 appendLog("[FW] \(kind.logTitle) size=\(firmware.count) sha256=\(sha256Hex(firmware).prefix(16))…")
                 let onStage: (String) -> Void = { [weak self] text in
                     Task { @MainActor in
-                        self?.stage = text
+                        if self?.stage != text { self?.stage = text }
                         self?.appendLog("[OTA] \(text)")
                     }
                 }
                 let onProgress: (Int, Int, Int) -> Void = { [weak self] percent, index, total in
                     Task { @MainActor in
                         guard let self else { return }
-                        self.progress = Double(percent) / 100
+                        let next = Double(percent) / 100
+                        if abs(next - self.progress) >= 0.005 { self.progress = next }
                         self.updateOTAETA(packetIndex: index, packetCount: total, percent: percent)
                     }
                 }
@@ -1098,12 +1104,33 @@ final class AppModel: ObservableObject {
 
     // MARK: - 日志
 
+    private static let logTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+    private var pendingLogs: [String] = []
+    private var logFlushScheduled = false
+
+    /// 缓冲日志：BLE 每秒可能来几十帧，逐条 publish 会让整个 Form 反复重绘，滑动就会卡
     func appendLog(_ text: String) {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm:ss"
-        logLines.append("[\(formatter.string(from: Date()))] \(text)")
-        if logLines.count > 400 {
-            logLines.removeFirst(logLines.count - 400)
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { [weak self] in self?.appendLog(text) }
+            return
+        }
+        let line = "[\(Self.logTimeFormatter.string(from: Date()))] \(text)"
+        pendingLogs.append(line)
+        guard !logFlushScheduled else { return }
+        logFlushScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self else { return }
+            self.logFlushScheduled = false
+            guard !self.pendingLogs.isEmpty else { return }
+            var merged = self.logLines
+            merged.append(contentsOf: self.pendingLogs)
+            self.pendingLogs.removeAll(keepingCapacity: true)
+            if merged.count > 400 { merged.removeFirst(merged.count - 400) }
+            self.logLines = merged
         }
     }
 
