@@ -28,6 +28,8 @@ final class BFGAppModel: NSObject, ObservableObject {
     weak var webView: WKWebView?
 
     var client: BfgBleClient?
+    /// 从仪表调试打开时传入的已认证会话
+    var bridge: VehicleBLEClient?
     /// 从 No.9调试 里以弹层方式打开时，用来关闭自己
     var onRequestClose: (() -> Void)?
     var scanner: BfgScanner?
@@ -318,6 +320,7 @@ final class BFGAppModel: NSObject, ObservableObject {
                                   expectedDisConfigRaw: expectedDisConfig,
                                   allowUnverifiedDis: allowUnverified,
                                   password16: store.password(for: vehicle.serial),
+                                  bridge: bridge,
                                   delegate: self)
         client.onPairingEstablished = { [weak self] serial, password in
             self?.store.store(password32: password, for: serial)

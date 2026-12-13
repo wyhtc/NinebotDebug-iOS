@@ -183,6 +183,8 @@ final class BfgBleClient: NSObject {
     // MARK: - Runtime
 
     private let queue = DispatchQueue(label: "com.bfgtools.bfg.ble")
+    /// 非空表示复用仪表端已建立的会话，不再自己扫描/连接/握手
+    private var bridge: VehicleBLEClient?
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
     private var tx: CBCharacteristic?
@@ -217,7 +219,9 @@ final class BfgBleClient: NSObject {
          expectedDisConfigRaw: Int = -1,
          allowUnverifiedDis: Bool = false,
          password16: Data?,
+         bridge: VehicleBLEClient? = nil,
          delegate: BfgSessionDelegate) {
+        self.bridge = bridge
         self.serial = serial.trimmingCharacters(in: .whitespaces).uppercased()
         self.operation = operation
         self.targetProfile = targetProfile & 0xFF
@@ -235,6 +239,45 @@ final class BfgBleClient: NSObject {
     // MARK: - Lifecycle
 
     func start() {
+        if let bridge {
+            queue.async { [weak self] in
+                guard let self else { return }
+                guard !WriteAccessPolicy.isReadOnlySerial(self.serial)
+                        || (self.operation != .writeProfile && self.operation != .writeDisVoltage) else {
+                    self.fail("该序列号以 N 开头，仅允许读取，不发送任何写入指令。")
+                    return
+                }
+                guard bridge.isSessionReady else {
+                    self.fail("仪表端会话尚未建立，请先在「仪表调试」里完成认证。")
+                    return
+                }
+                self.status("复用已认证的蓝牙会话…")
+                bridge.attachSharedSession { [weak self] plain in
+                    guard let self else { return }
+                    self.queue.async { self.handleBridgeFrame(plain) }
+                }
+                do {
+                    if self.operation == .registerScan {
+                        self.registerScanModule = self.targetProfile
+                        guard RegisterReadPlan.supports(self.registerScanModule) else {
+                            self.fail("只读扫描只支持仪表盘和计量模块")
+                            return
+                        }
+                        self.result.registerScanModule = self.registerScanModule
+                        self.registerScanIndex = 0
+                        self.state = .waitBeforeProfile
+                        try self.requestRegisterScan()
+                    } else {
+                        self.state = .waitBeforeProfile
+                        try self.sendSn(Self.readProfile)
+                        self.scheduleTimeout(.waitBeforeProfile, 4000, "读取Profile无回复")
+                    }
+                } catch {
+                    self.fail("共享会话发送失败：\(self.message(of: error))")
+                }
+            }
+            return
+        }
         queue.async { [weak self] in
             guard let self else { return }
             guard !WriteAccessPolicy.isReadOnlySerial(self.serial) || (self.operation != .writeProfile && self.operation != .writeDisVoltage) else {
@@ -252,6 +295,7 @@ final class BfgBleClient: NSObject {
             self.state = .done
             self.timeoutToken += 1
             self.stopScan()
+            bridge?.detachSharedSession()
             self.cleanup()
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
@@ -296,6 +340,7 @@ final class BfgBleClient: NSObject {
     }
 
     private func cleanup() {
+        bridge?.detachSharedSession()
         if let peripheral {
             peripheral.delegate = nil
             central?.cancelPeripheralConnection(peripheral)
@@ -351,6 +396,11 @@ final class BfgBleClient: NSObject {
     }
 
     private func sendSn(_ plain: Data) throws {
+        if let bridge {
+            try bridge.sendSharedPlain(plain)
+            log("TX(shared) plain=" + BFGHex.encode(plain))
+            return
+        }
         let counter = nextCounter
         nextCounter += 1
         guard let crypto else { throw BfgError.protocolViolation("加密会话未建立") }
@@ -639,6 +689,16 @@ extension BfgBleClient {
             guard decoded.macOk else { throw BfgError.protocolViolation("Encryption2 MAC校验失败") }
             nextCounter = max(nextCounter, decoded.counter + 1)
             try handleDecoded(decoded.plain)
+        } catch {
+            fail("协议处理失败：\(message(of: error))")
+        }
+    }
+
+    private func handleBridgeFrame(_ plain: Data) {
+        guard !finished else { return }
+        do {
+            if plain.count >= 7 { log("RX(shared) plain=" + BFGHex.encode(plain)) }
+            try handleDecoded(plain)
         } catch {
             fail("协议处理失败：\(message(of: error))")
         }

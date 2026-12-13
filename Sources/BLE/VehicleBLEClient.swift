@@ -111,6 +111,8 @@ final class VehicleBLEClient: NSObject {
     }
 
     private var pending: PendingRequest?
+    /// 把已认证的加密会话借给其他协议层（BFG 校准）使用
+    private var sharedFrameHandler: ((Data) -> Void)?
 
     override init() {
         super.init()
@@ -440,6 +442,38 @@ final class VehicleBLEClient: NSObject {
         }
     }
 
+    /// 通用收发：发送一帧明文并等待匹配的回应（用于 BFG 计量模块寄存器）
+    func sendPlain(_ plain: Data, timeout: Double = 4,
+                   match: @escaping (Data) -> Bool) async throws -> Data {
+        try await performRequest(initial: false, timeout: timeout,
+                                 predicate: match, teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(plain)
+        }
+    }
+
+    // MARK: - 共享会话（给 BFG 校准复用同一条连接与同一个加密会话）
+
+    /// 复用已有会话收发；调用方负责协议时序与超时
+    func attachSharedSession(_ handler: @escaping (Data) -> Void) {
+        queue.async { self.sharedFrameHandler = handler }
+    }
+
+    func detachSharedSession() {
+        queue.async { self.sharedFrameHandler = nil }
+    }
+
+    /// 用当前会话加密并发送一帧明文（不等待回应，回应通过 attachSharedSession 回调）
+    func sendSharedPlain(_ plain: Data) throws {
+        try queue.sync {
+            guard encryption != nil else { throw BLEError.message("会话尚未建立") }
+            try sendEncryptedRequest(plain)
+        }
+    }
+
+    var isSessionReady: Bool {
+        queue.sync { encryption != nil }
+    }
+
     // MARK: - 油门爆闪（F2 / F3）
 
     func readThrottleFlash() async throws -> ThrottleLighting.Settings {
@@ -649,6 +683,26 @@ final class VehicleBLEClient: NSObject {
             throw BLEError.message(String(format: "写入校验不一致（回读 0x%04X），请确认已刷入 MZ3 30 可控速度显示固件", raw))
         }
         return Mz3SpeedToggle(unlocked: unlocked, raw: raw)
+    }
+
+    // MARK: - 显示修复（F7）
+
+    func readDisplayCap() async throws -> Bool {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { DisplayCap.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(DisplayCap.readRequest())
+        }
+        return try DisplayCap.enabled(from: reply)
+    }
+
+    func setDisplayCap(_ enabled: Bool) async throws -> Bool {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { DisplayCap.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(DisplayCap.setRequest(enabled))
+        }
+        return try DisplayCap.enabled(from: reply)
     }
 
     // MARK: - OTA
@@ -1230,6 +1284,20 @@ extension VehicleBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     private func dispatch(_ wire: Data) {
+        if let shared = sharedFrameHandler {
+            do {
+                guard let encryption else { throw BLEError.message("Encryption2 会话尚未建立") }
+                let decoded = try encryption.decryptFrame(wire)
+                guard decoded.valid else { throw BLEError.message("车辆响应 MAC 校验失败") }
+                if decoded.counter <= highestReceived { return }
+                highestReceived = decoded.counter
+                counter = max(counter, decoded.counter + 1)
+                shared(decoded.plain)
+            } catch {
+                emitLog("[SHARED] 解密失败：\(error.localizedDescription)")
+            }
+            return
+        }
         guard let request = pending else { return }
         do {
             let plain: Data

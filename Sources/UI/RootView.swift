@@ -24,14 +24,20 @@ struct RootView: View {
                 }
                 lightSection
                 if model.profile == .mzmix2024 {
-                    emergencySection
+                    Button {
+                        model.requestWrite(.tftPowerPanel)
+                    } label: {
+                        writeLabel("TFT 功率面板 v17", FirmwareCatalog.mzMixPowerPanelV17.fileName, symbol: "gauge.with.dots.needle.67percent")
+                    }
+                    .disabled(!canWrite)
                     throttleLightSection
                     extraSection
                 }
                 if model.busy || !model.stage.isEmpty {
                     progressSection
                 }
-                bfgSection
+                batterySection
+                debugConsoleSection
                 logSection
                 aboutSection
             }
@@ -59,6 +65,9 @@ struct RootView: View {
                     : .default(Text(state.confirmLabel)) { state.onConfirm() },
                 secondaryButton: .cancel(Text("取消"))
             )
+        }
+        .fullScreenCover(isPresented: $showBFG) {
+            BFGCalibrationScreen(bridge: model.authenticated ? model.client : nil)
         }
         .sheet(isPresented: $model.showScanSheet) {
             ScanSheet(model: model)
@@ -340,7 +349,7 @@ struct RootView: View {
                     Button {
                         model.requestWrite(.lightingFirmware)
                     } label: {
-                        writeLabel("写入灯效固件 v7", "DIS v601 专用，刷完才有灯光设置", symbol: "lightbulb.led")
+                        writeLabel("写入灯效固件 v12", "DIS v601 专用，刷完才有灯光设置", symbol: "lightbulb.led")
                     }
                     .disabled(!canWrite)
                 }
@@ -555,63 +564,6 @@ struct RootView: View {
         .buttonStyle(.plain)
     }
 
-    private var emergencySection: some View {
-        Section {
-            Toggle("紧急制动双闪", isOn: Binding(
-                get: { model.emergencyEnabled },
-                set: { model.setEmergencyEnabled($0) }
-            ))
-            .disabled(!model.authenticated || !model.connected)
-
-            HStack {
-                Text("触发阈值")
-                Slider(value: Binding(
-                    get: { Double(model.emergencyThreshold) },
-                    set: { model.emergencyThreshold = Int($0.rounded()) }
-                ), in: 50...600, step: 10)
-                Text("-\(model.emergencyThreshold)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 52, alignment: .trailing)
-            }
-
-            LabeledContent("状态") {
-                Text(model.emergencyState)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-            }
-
-            LabeledContent("本次最低 raw") {
-                Text(model.emergencyMinRaw.map { "\($0)" } ?? "—")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(model.emergencyMinRaw.map { $0 < 0 } == true ? .orange : .secondary)
-            }
-            LabeledContent("采样次数", value: "\(model.emergencySamples)")
-
-            if let last = model.emergencyLastTrigger {
-                LabeledContent("上次触发", value: last.formatted(date: .omitted, time: .standard))
-            }
-
-            Button("试闪一次（验证灯效）") {
-                model.triggerEmergencyFlash(raw: -model.emergencyThreshold, manual: true)
-            }
-            .disabled(model.busy || !model.authenticated)
-
-            Button("重置统计") { model.resetEmergencyStats() }
-        } header: {
-            Text("紧急制动双闪")
-        } footer: {
-            if !model.connected {
-                Text("连接并可先设置参数；认证通过后才能开启监测。")
-            } else if !model.authenticated {
-                Text("车辆尚未认证，完成「认证」后才能开启监测。")
-            } else {
-                Text("监测期间每 200ms 读一次功率。刹车时电机回馈制动会让 raw 变负，低于阈值就触发：行车灯切红色爆闪 3 秒后自动恢复。阈值越大越难触发。")
-            }
-        }
-    }
-
     private var throttleLightSection: some View {
         Section {
             Button {
@@ -690,7 +642,7 @@ struct RootView: View {
             Text("灯光 · 油门爆闪")
         } footer: {
             Text(model.authenticated
-                 ? "需要先刷「灯效固件 v7」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
+                 ? "需要先刷「灯效固件 v12」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
                  : "连接并认证后才能读取或写入油门设置。")
         }
     }
@@ -723,6 +675,25 @@ struct RootView: View {
                 .buttonStyle(.borderless)
             }
 
+            DisclosureGroup("仪表显示修复（F7）") {
+                LabeledContent("状态") {
+                    Text(model.displayCapEnabled.map { $0 ? "已开启（不限 25 km/h）" : "已关闭" } ?? "未读取")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 18) {
+                    Button("读取") { model.readDisplayCap() }
+                    Button("开启") { model.setDisplayCap(true) }
+                    Button("关闭") { model.setDisplayCap(false) }
+                    Spacer()
+                }
+                .buttonStyle(.borderless)
+                .disabled(!model.authenticated)
+                Text("仅改内存，仪表重启后恢复关闭。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
             DisclosureGroup("功率诊断") {
                 Button("读取功率快照") { model.readPowerDiagnostic() }
                 if let sample = model.powerSample {
@@ -748,10 +719,39 @@ struct RootView: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 38, alignment: .trailing)
                 }
-                ColorPicker("颜色", selection: Binding(
-                    get: { model.powerPeakSettings.color },
-                    set: { model.setPowerPeakColor($0) }
-                ), supportsOpacity: false)
+                Picker("灯效", selection: Binding(
+                    get: { model.powerPeakSettings.mode },
+                    set: { model.setPowerPeakMode($0) }
+                )) {
+                    ForEach(0...4, id: \.self) { m in
+                        Text(LightingProtocol.modeName(m)).tag(m)
+                    }
+                }
+                if LightingProtocol.supportsColor(model.powerPeakSettings.mode) {
+                    ColorPicker("主色", selection: Binding(
+                        get: { model.powerPeakSettings.color },
+                        set: { model.setPowerPeakColor($0) }
+                    ), supportsOpacity: false)
+                }
+                if LightingProtocol.supportsSecondColor(model.powerPeakSettings.mode) {
+                    ColorPicker("第二色", selection: Binding(
+                        get: { model.powerPeakSettings.secondColor },
+                        set: { model.setPowerPeakSecondColor($0) }
+                    ), supportsOpacity: false)
+                }
+                if LightingProtocol.supportsStrobeHz(model.powerPeakSettings.mode) {
+                    HStack {
+                        Text("频率").font(.caption2)
+                        Slider(value: Binding(
+                            get: { Double(model.powerPeakSettings.strobeHz) },
+                            set: { model.setPowerPeakStrobeHz(Int($0.rounded())) }
+                        ), in: 1...10, step: 1)
+                        Text("\(model.powerPeakSettings.strobeHz) Hz")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 44, alignment: .trailing)
+                    }
+                }
                 HStack(spacing: 18) {
                     Button("读取") { model.readPowerPeak() }
                     Button("写入") { model.writePowerPeak() }
@@ -774,22 +774,53 @@ struct RootView: View {
 
     private func zoneEditor(zone: Int, title: String) -> some View {
         let state = model.lighting.state(zone)
-        return VStack(alignment: .leading, spacing: 6) {
-            Picker(title, selection: Binding(
-                get: { state.mode },
-                set: { model.setLightingMode(zone: zone, mode: $0) }
-            )) {
-                Text("单色").tag(0)
-                Text("爆闪").tag(1)
-                Text("呼吸").tag(2)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { state.mode },
+                    set: { model.setLightingMode(zone: zone, mode: $0) }
+                )) {
+                    ForEach(0...4, id: \.self) { mode in
+                        Text(LightingProtocol.modeName(mode)).tag(mode)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
             }
-            .pickerStyle(.segmented)
-            ColorPicker("颜色", selection: Binding(
-                get: { state.color },
-                set: { model.setLightingColor(zone: zone, color: $0) }
-            ), supportsOpacity: false)
+
+            if LightingProtocol.supportsColor(state.mode) {
+                ColorPicker("主色", selection: Binding(
+                    get: { state.color },
+                    set: { model.setLightingColor(zone: zone, color: $0) }
+                ), supportsOpacity: false)
+            } else {
+                Text("彩虹模式不需要选色").font(.caption2).foregroundStyle(.secondary)
+            }
+
+            if LightingProtocol.supportsSecondColor(state.mode) {
+                ColorPicker("第二色", selection: Binding(
+                    get: { state.secondColor },
+                    set: { model.setLightingSecondColor(zone: zone, color: $0) }
+                ), supportsOpacity: false)
+            }
+
+            if LightingProtocol.supportsStrobeHz(state.mode) {
+                HStack {
+                    Text("频率").font(.caption2)
+                    Slider(value: Binding(
+                        get: { Double(state.strobeHz) },
+                        set: { model.setLightingStrobeHz(zone: zone, hz: Int($0.rounded())) }
+                    ), in: 1...10, step: 1)
+                    Text("\(state.strobeHz) Hz")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .trailing)
+                }
+            }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
     }
 
     private var mz3Section: some View {
@@ -847,33 +878,90 @@ struct RootView: View {
         }
     }
 
-    private var bfgSection: some View {
+    private var batterySection: some View {
         Section {
-            Button {
-                if model.connected { model.disconnect() }
-                showBFG = true
-            } label: {
-                Label {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("电量校准（BFG）")
-                            Text("读取/校准电池参数，含写入前的备份与复核")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                } icon: {
-                    IconTile(symbol: "battery.100.bolt")
+            if let profile = model.batteryProfile {
+                LabeledContent("当前") {
+                    Text("\(model.batteryVoltage)V · \(String(format: "%.1f", Double(BfgProfileCatalog.expectedCore(profile)) / 1000))Ah (0x\(String(format: "%02X", profile)))")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text("尚未读取")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Picker("电压", selection: $model.batteryVoltage) {
+                Text("72V").tag(72)
+                Text("60V").tag(60)
+                Text("48V").tag(48)
+            }
+
+            Picker("容量档", selection: $model.batteryCapacityAh) {
+                ForEach(BfgProfileCatalog.capacities(forVoltage: model.batteryVoltage), id: \.self) { ah in
+                    Text(String(format: "%.1f Ah · %.0f mAh", ah, ah * 1000)).tag(ah)
                 }
             }
+
+            HStack(spacing: 16) {
+                Button("读取") { model.readBatteryCapacity() }
+                Button("恢复") { model.restoreBatteryCapacity() }
+                Spacer()
+                Button("写入") { model.confirmBatteryWrite() }
+                    .fontWeight(.semibold)
+            }
+            .disabled(!model.authenticated || model.batteryBusy)
         } header: {
-            Text("电量校准")
+            Text("电池容量")
         } footer: {
-            Text("打开时会先断开当前连接，避免同一台车被两条链路同时占用。")
+            Text(model.authenticated
+                 ? "改写计量模块的容量档与电压档。写错会让电量、续航与充电指示失真，写入前会自动保存读取值用于「恢复」。"
+                 : "连接并认证后可读取或写入。")
+        }
+    }
+
+    private var debugConsoleSection: some View {
+        Section {
+            DisclosureGroup {
+                HStack {
+                    Text("帧（hex）").font(.caption)
+                    TextField("5AA5013E10010002", text: $model.debugHex)
+                        .font(.caption.monospaced())
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                }
+                Button("发送") { model.sendDebugFrame() }
+                    .disabled(!model.authenticated || model.debugBusy)
+
+                HStack {
+                    Text("读寄存器").font(.caption)
+                    Picker("模块", selection: $model.debugModule) {
+                        Text("0x01 仪表").tag(0x01)
+                        Text("0x10 计量").tag(0x10)
+                        Text("0x04 车机").tag(0x04)
+                    }
+                    .labelsHidden()
+                    TextField("00", text: $model.debugIndex)
+                        .font(.caption.monospaced())
+                        .frame(width: 46)
+                }
+                Button("读取该寄存器") { model.readDebugRegister() }
+                    .disabled(!model.authenticated || model.debugBusy)
+
+                if !model.debugReply.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("最近回应").font(.caption).foregroundStyle(.secondary)
+                        Text(model.debugReply)
+                            .font(.caption2.monospaced())
+                            .textSelection(.enabled)
+                    }
+                }
+            } label: {
+                Text("调试台")
+            }
+        } footer: {
+            Text("手动发帧用于排查：回应必须是同一命令 +3（读 0x01 → 回 0x04，写 0x02 → 回 0x05）。写错寄存器可能让仪表异常，慎用。")
         }
     }
 
@@ -930,7 +1018,7 @@ struct RootView: View {
 
     private var aboutSection: some View {
         Section {
-            LabeledContent("版本", value: "2.8.4")
+            LabeledContent("版本", value: "2.8.5")
             Picker("外观", selection: Binding(
                 get: { model.appearance },
                 set: { model.appearance = $0; model.persistAppearance() }
@@ -993,7 +1081,7 @@ struct RootView: View {
         } header: {
             Text("关于")
         } footer: {
-            Text("基于上游 Android 2.8.4 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
+            Text("基于上游 Android 2.8.5 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
         }
     }
 
@@ -1033,3 +1121,5 @@ struct IconTile: View {
             )
     }
 }
+
+// ci cache probe: 114444

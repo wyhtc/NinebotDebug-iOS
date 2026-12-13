@@ -10,6 +10,7 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     case f2z110 = "F2z 110"
     case f2z110max = "F2z 110 Max"
     case cz90 = "Cz90"
+    case fz3_110 = "Fz3 110"
     case mzmax2025 = "MZMAX2025"
     case nzmix = "NZMIX"
     case f90m = "F90M / 老款 FZMix"
@@ -33,6 +34,7 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .f2z110: return "F2z 110 v865"
         case .f2z110max: return "F2z 110 Max v2401"
         case .cz90: return "Cz90 DIS v1323"
+        case .fz3_110: return "Fz3 110 DIS v14.1.11"
         case .mzmax2025: return "MZMAX2025 候选"
         case .nzmix: return "NZMIX 第三方 v3.14 / v3.18"
         case .f90m: return "F90M 解速 v2.5.11"
@@ -130,10 +132,34 @@ enum FirmwareCatalog {
 
     /// 独立灯效固件 v7：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
     static let lightingFirmware = FirmwareAsset(
-        fileName: "DIS_v601_v4_Lighting_BLE_v7_blueEncrypt.bin",
-        sha256: "86c6906a5bc358d158902eb5a68ec6f907bdede15a8ec4c1679dd892b9a1691f",
-        plainSha256: "81e03e9b76b450aca98332487971b1fbbe967068733ca205c37f2c83b52cef6d",
-        size: 392_968, label: "灯效固件 v7（DIS v601）", thirdParty: false
+        fileName: "DIS_v601_v4_Lighting_BLE_v12_DisplayFix_blueEncrypt.bin",
+        sha256: "7478532c51c43a8bd57964f1f51de03bf58fbbbdc72ef06936a63b15ad061f46",
+        plainSha256: "bcf17f01b4c358dc43338be73cfe547eed39fd848e0c647c249814d8b67435a0",
+        size: 392968, label: "灯效固件 v12（DIS v601）", thirdParty: false
+    )
+
+    // MARK: 2.8.5 新增
+
+    static let fz3Stock = FirmwareAsset(
+        fileName: "FZ3_110_DIS_v14_1_11_stock.bin",
+        sha256: "6517df9504977b51fd071415f57978ce337fef766abdae7f0cdf4d25277c25d4",
+        plainSha256: "131f5cce21b0cf330973b3591dd7ba081b5251005dc14740da11cc26e959cf99",
+        size: 412776, label: "Fz3 110 原厂 v14.1.11", thirdParty: false
+    )
+
+    static let fz3Speed = FirmwareAsset(
+        fileName: "FZ3_110_DIS_v14_1_11_speed.bin",
+        sha256: "50e9ca9994b63bfc79838fe1b64b61970be5cf5f5dddf9264849f0616ccc720e",
+        plainSha256: "f23a2657d01507dff7bdd0f3660e49ecb2534f785e85df8791a1c0cf54cbcab6",
+        size: 412776, label: "Fz3 110 显示解速 v14.1.11", thirdParty: false
+    )
+
+    /// MZ MIX 2024 TFT 电压/电流/功率面板包
+    static let mzMixPowerPanelV17 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
+        sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
+        plainSha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
+        size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）
@@ -312,6 +338,7 @@ enum FirmwareCatalog {
         case .mz3_30: return mz3Original
         case .fz330: return fz330Stock
         case .cz90: return cz90Stock
+        case .fz3_110: return fz3Stock
         case .mzmax2025: return mzmax2025Candidate
         case .nzmix: return nzmixStock
         case .f90m: return f90mSpeed
@@ -328,6 +355,7 @@ enum FirmwareCatalog {
         case .mz3_30: return mz3Speed
         case .fz330: return fz330Speed
         case .cz90: return cz90Speed
+        case .fz3_110: return fz3Speed
         case .mzmax2025: return mzmax2025Candidate
         case .nzmix: return nzmixStock
         case .f90m: return f90mSpeed

@@ -10,7 +10,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.8.4"
+    MARKETING_VERSION: "2.8.5"
     CURRENT_PROJECT_VERSION: "48"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     SWIFT_STRICT_CONCURRENCY: minimal
@@ -33,7 +33,14 @@ targets:
         type: folder
         buildPhase: resources
     settings:
+      configs:
+        Release:
+          # 保留 -O 优化（TEA 加解密是 Swift 循环，-Onone 会拖慢写入），
+          # 但关掉全模块优化，改增量编译，缩短 CI 时间
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+          SWIFT_COMPILATION_MODE: incremental
       base:
+        COMPILER_INDEX_STORE_ENABLE: NO
         PRODUCT_BUNDLE_IDENTIFIER: com.reawork.tftpatcher
         PRODUCT_NAME: NinebotDebug
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

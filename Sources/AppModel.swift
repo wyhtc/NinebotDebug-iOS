@@ -79,17 +79,18 @@ final class AppModel: ObservableObject {
     @Published var powerPeak: PowerPeak.Snapshot?
     @Published var extraBusy = false
     @Published var mz3Toggle: VehicleBLEClient.Mz3SpeedToggle?
-    // 紧急制动双闪
-    @Published var emergencyEnabled = false
-    @Published var emergencyThreshold = 150      // 负功率阈值（raw <= -threshold 触发）
-    @Published var emergencyState = "未启用"
-    @Published var emergencyLastTrigger: Date?
-    @Published var emergencyMinRaw: Int?
-    @Published var emergencySamples = 0
-    private var emergencyTask: Task<Void, Never>?
-    private var emergencyFlashing = false
-    private var emergencyCooldownUntil: Date?
-    private var lightingBackup: LightingProtocol.Settings?
+    // 电池容量（BFG 计量模块 0x10 / 寄存器 0x00）
+    @Published var batteryVoltage = 72
+    @Published var batteryCapacityAh = 20.0
+    @Published var batteryProfile: Int?
+    @Published var batteryBusy = false
+    @Published var batteryOriginal: Int?
+    // 调试台
+    @Published var debugHex = "5AA5013E10010002"
+    @Published var debugReply = ""
+    @Published var debugBusy = false
+    @Published var debugModule = 0x10
+    @Published var debugIndex = "00"
     @Published var lastDeviceID: UUID?
     @Published var lastDeviceName = ""
     @Published var profile: FirmwareProfile = .untested
@@ -132,8 +133,10 @@ final class AppModel: ObservableObject {
         client.onAuthenticated = { [weak self] in
             self?.authenticated = true
             self?.appendLog("[AUTH] Encryption2 认证成功")
+            self?.startKeepAlive()
         }
         client.onDisconnected = { [weak self] reason in
+            self?.stopKeepAlive()
             self?.connected = false
             self?.authenticated = false
             self?.identity = nil
@@ -237,6 +240,7 @@ final class AppModel: ObservableObject {
     }
 
     func disconnect() {
+        stopKeepAlive()
         client.disconnect()
         connected = false
         authenticated = false
@@ -270,6 +274,7 @@ final class AppModel: ObservableObject {
         case "4LDA", "4LDB": target = .mz3_30
         case "36DC": target = .fz330
         case "0MDA": target = .cz90
+        case "36DB": target = .fz3_110
         case "2PDE": target = .mzmix25
         case "1RDA", "1RDF": target = .mmax2
         case "0KDK": target = .f2z110
@@ -492,7 +497,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT:
+                case .tftStock, .customTFT, .tftPowerPanel:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -734,6 +739,33 @@ final class AppModel: ObservableObject {
         lighting = lighting.with(state)
     }
 
+    func setLightingSecondColor(zone: Int, color: Color) {
+        var state = lighting.state(zone)
+        state.secondRed = channel(color, 0)
+        state.secondGreen = channel(color, 1)
+        state.secondBlue = channel(color, 2)
+        lighting = lighting.with(state)
+    }
+
+    func setLightingStrobeHz(zone: Int, hz: Int) {
+        var state = lighting.state(zone)
+        state.strobeHz = max(LightingProtocol.minStrobeHz, min(LightingProtocol.maxStrobeHz, hz))
+        lighting = lighting.with(state)
+    }
+
+    // MARK: - 显示修复（F7）
+    @Published var displayCapEnabled: Bool?
+
+    func readDisplayCap() {
+        runExtra("读取显示修复") { self.displayCapEnabled = try await self.client.readDisplayCap() }
+    }
+
+    func setDisplayCap(_ enabled: Bool) {
+        runExtra(enabled ? "开启显示修复" : "关闭显示修复") {
+            self.displayCapEnabled = try await self.client.setDisplayCap(enabled)
+        }
+    }
+
     func setPBreatheColor(_ color: Color) {
         pBreathe = (channel(color, 0), channel(color, 1), channel(color, 2))
     }
@@ -791,6 +823,29 @@ final class AppModel: ObservableObject {
     func setPowerPeakThreshold(_ value: Int) {
         var s = powerPeakSettings; s.thresholdPercent = max(0, min(100, value))
         powerPeak = PowerPeak.Snapshot(settings: s, flags: powerPeak?.flags ?? 0,
+                                       raw: powerPeak?.raw ?? 0, peak: powerPeak?.peak ?? 0,
+                                       percent: powerPeak?.percent ?? 0, tick: powerPeak?.tick ?? 0)
+    }
+
+    func setPowerPeakMode(_ mode: Int) {
+        var s = powerPeakSettings; s.mode = mode
+        rebuildPowerPeak(s)
+    }
+
+    func setPowerPeakSecondColor(_ color: Color) {
+        var s = powerPeakSettings
+        s.secondRed = channel(color, 0); s.secondGreen = channel(color, 1); s.secondBlue = channel(color, 2)
+        rebuildPowerPeak(s)
+    }
+
+    func setPowerPeakStrobeHz(_ hz: Int) {
+        var s = powerPeakSettings
+        s.strobeHz = max(LightingProtocol.minStrobeHz, min(LightingProtocol.maxStrobeHz, hz))
+        rebuildPowerPeak(s)
+    }
+
+    private func rebuildPowerPeak(_ settings: PowerPeak.Settings) {
+        powerPeak = PowerPeak.Snapshot(settings: settings, flags: powerPeak?.flags ?? 0,
                                        raw: powerPeak?.raw ?? 0, peak: powerPeak?.peak ?? 0,
                                        percent: powerPeak?.percent ?? 0, tick: powerPeak?.tick ?? 0)
     }
@@ -863,102 +918,182 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: - 紧急制动双闪
+    // MARK: - 保活
 
-    /// 用功率负值（回馈制动）当紧急制动的判据；触发时把行车灯切成红色爆闪，随后恢复。
-    func setEmergencyEnabled(_ on: Bool) {
-        emergencyEnabled = on
-        if on {
-            startEmergencyMonitor()
-        } else {
-            stopEmergencyMonitor()
-            emergencyState = "未启用"
+    private var keepAliveTask: Task<Void, Never>?
+
+    /// 连接期间每 60 秒读一次功率峰值，避免 iOS 因长时间无通信断开链路
+    func startKeepAlive() {
+        stopKeepAlive()
+        guard authenticated else { return }
+        keepAliveTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                guard let self, self.connected, self.authenticated else { return }
+                if self.busy { continue }
+                _ = try? await self.client.readPowerPeak()
+            }
         }
+        appendLog("[BLE] 保活已开启（60 秒）")
     }
 
-    private func startEmergencyMonitor() {
-        emergencyTask?.cancel()
-        guard authenticated else {
-            emergencyState = "请先完成认证"
+    func stopKeepAlive() {
+        keepAliveTask?.cancel()
+        keepAliveTask = nil
+    }
+
+    // MARK: - 调试台
+
+    /// 原样发送一帧明文（以 5A A5 开头），返回车端回应
+    func sendDebugFrame() {
+        guard authenticated, !debugBusy else { return }
+        guard let frame = Self.parseHex(debugHex), frame.count >= 7,
+              frame[frame.startIndex] == 0x5A, frame[frame.startIndex + 1] == 0xA5 else {
+            alert = AlertState(title: "帧格式不对", message: "需要以 5A A5 开头的完整帧，十六进制。")
             return
         }
-        emergencyState = "监测中"
-        appendLog("[EBS] 紧急制动双闪监测启动，阈值 raw ≤ -\(emergencyThreshold)")
-        emergencyTask = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                if !self.emergencyEnabled || !self.authenticated || !self.connected {
-                    await MainActor.run { self.emergencyState = "已停止" }
-                    return
+        debugBusy = true
+        let header = (frame[3], frame[5], frame[6])
+        Task {
+            defer { debugBusy = false }
+            do {
+                let reply = try await client.sendPlain(frame, timeout: 4) { candidate in
+                    candidate.count >= 7
+                        && candidate[3] != header.0
+                        && candidate[5] == header.1 + 3
                 }
-                if self.busy || self.emergencyFlashing {
-                    try? await Task.sleep(nanoseconds: 300_000_000)
-                    continue
-                }
-                do {
-                    let snap = try await self.client.readPowerPeak()
-                    if snap.hasRaw {
-                        await MainActor.run {
-                            self.emergencyState = "监测中 · raw \(snap.raw) · 峰值 \(snap.peak)"
-                        }
-                        self.emergencySamples += 1
-                        if self.emergencyMinRaw == nil || snap.raw < self.emergencyMinRaw! {
-                            self.emergencyMinRaw = snap.raw
-                        }
-                        if snap.raw <= -abs(self.emergencyThreshold) {
-                            self.triggerEmergencyFlash(raw: snap.raw, manual: false)
-                        }
-                    }
-                } catch {
-                    await MainActor.run { self.emergencyState = "读取失败，重试中" }
-                }
-                try? await Task.sleep(nanoseconds: 200_000_000)
+                debugReply = reply.map { String(format: "%02X", $0) }.joined()
+                appendLog("[DBG] TX \(debugHex.uppercased())")
+                appendLog("[DBG] RX \(debugReply)")
+            } catch {
+                debugReply = ""
+                status = error.localizedDescription
+                appendLog("[DBG] 失败：\(error.localizedDescription)")
             }
         }
     }
 
-    private func stopEmergencyMonitor() {
-        emergencyTask?.cancel()
-        emergencyTask = nil
+    /// 读某个板/模块的一个寄存器
+    func readDebugRegister() {
+        guard let index = UInt8(debugIndex, radix: 16) else {
+            alert = AlertState(title: "索引无效", message: "请输入 00–FF 的十六进制。")
+            return
+        }
+        debugHex = String(format: "5AA5013E%02X01%02X02", debugModule, index)
+        sendDebugFrame()
     }
 
-    func resetEmergencyStats() {
-        emergencyMinRaw = nil
-        emergencySamples = 0
+    private static func parseHex(_ text: String) -> Data? {
+        let cleaned = text.filter { $0.isHexDigit }
+        guard cleaned.count % 2 == 0, !cleaned.isEmpty else { return nil }
+        var data = Data()
+        var idx = cleaned.startIndex
+        while idx < cleaned.endIndex {
+            let next = cleaned.index(idx, offsetBy: 2)
+            guard let byte = UInt8(cleaned[idx..<next], radix: 16) else { return nil }
+            data.append(byte)
+            idx = next
+        }
+        return data
     }
 
-    func triggerEmergencyFlash(raw: Int, manual: Bool = false) {
-        guard !emergencyFlashing else { return }
-        if !manual, let until = emergencyCooldownUntil, Date() < until { return }
-        emergencyFlashing = true
-        emergencyLastTrigger = Date()
-        appendLog(manual
-                  ? "[EBS] 手动试闪（验证灯效）"
-                  : "[EBS] 检测到紧急制动（raw \(raw)），触发双闪")
-        Task {
-            defer {
-                emergencyFlashing = false
-                emergencyCooldownUntil = Date().addingTimeInterval(5)
+    // MARK: - 电池容量（BFG 计量模块）
+
+    private static let bfgReadProfile = Data([0x5A, 0xA5, 0x01, 0x3E, 0x10, 0x01, 0x00, 0x02])
+
+    private func bfgProfileByte(voltage: Int, ah: Double) -> Int? {
+        let code = BfgProfileCatalog.voltageCode(voltage)
+        for index in 0...0xF {
+            let value = (index << 4) | code
+            if abs(Double(BfgProfileCatalog.expectedCore(value)) / 1000.0 - ah) < 0.01 {
+                return value
             }
+        }
+        return nil
+    }
+
+    func readBatteryCapacity() {
+        guard authenticated, !batteryBusy else { return }
+        batteryBusy = true
+        Task {
+            defer { batteryBusy = false }
             do {
-                let saved = try await client.readLighting()
-                lightingBackup = saved
-                var flash = saved
-                var running = flash.running
-                running.mode = LightingProtocol.strobe
-                running.red = 255; running.green = 20; running.blue = 20
-                flash.running = running
-                _ = try await client.writeLighting(flash)
-                status = manual ? "已试闪一次" : "紧急制动双闪已触发"
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                if let backup = lightingBackup {
-                    _ = try await client.writeLighting(backup)
-                    appendLog("[EBS] 灯效已恢复")
+                let reply = try await client.sendPlain(Self.bfgReadProfile) { frame in
+                    frame.count >= 8 && frame[3] == 0x10 && frame[5] == 0x04 && frame[6] == 0x00
+                }
+                let raw = Int(reply[7])
+                batteryProfile = raw
+                batteryOriginal = raw
+                batteryVoltage = BfgProfileCatalog.nominalVoltage(raw)
+                let ah = Double(BfgProfileCatalog.expectedCore(raw)) / 1000.0
+                if ah > 0 { batteryCapacityAh = ah }
+                status = "电池容量：\(batteryVoltage)V · \(String(format: "%.1f", ah))Ah（0x\(String(format: "%02X", raw))）"
+                appendLog("[BFG] 读取 Profile=0x\(String(format: "%02X", raw)) → \(batteryVoltage)V \(String(format: "%.1f", ah))Ah")
+            } catch {
+                status = error.localizedDescription
+                appendLog("[BFG] 读取失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    func confirmBatteryWrite() {
+        guard let target = bfgProfileByte(voltage: batteryVoltage, ah: batteryCapacityAh) else {
+            alert = AlertState(title: "组合无效", message: "该电压下没有对应的容量档。")
+            return
+        }
+        confirm = ConfirmState(
+            title: "写入电池容量",
+            message: "将写入 \(batteryVoltage)V · \(String(format: "%.1f", batteryCapacityAh))Ah（0x\(String(format: "%02X", target))）。\n\n档位与电池实际容量不符会让电量、续航与充电指示失真。确认继续？",
+            confirmLabel: "写入",
+            destructive: false,
+            onConfirm: { self.writeBatteryCapacity() }
+        )
+    }
+
+    func writeBatteryCapacity() {
+        guard authenticated, !batteryBusy else { return }
+        guard let target = bfgProfileByte(voltage: batteryVoltage, ah: batteryCapacityAh) else {
+            alert = AlertState(title: "组合无效", message: "该电压下没有对应的容量档。")
+            return
+        }
+        batteryBusy = true
+        Task {
+            defer { batteryBusy = false }
+            do {
+                var frame = Data([0x5A, 0xA5, 0x01, 0x3E, 0x10, 0x02, 0x00])
+                frame.append(UInt8(target))
+                _ = try await client.sendPlain(frame, match: { f in
+                    f.count >= 7 && f[3] == 0x10 && f[5] == 0x05
+                })
+                appendLog("[BFG] 写入 Profile=0x\(String(format: "%02X", target))，回读校验…")
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                let reply = try await client.sendPlain(Self.bfgReadProfile) { f in
+                    f.count >= 8 && f[3] == 0x10 && f[5] == 0x04 && f[6] == 0x00
+                }
+                let raw = Int(reply[7])
+                batteryProfile = raw
+                if raw == target {
+                    status = "电池容量已写入并校验通过"
+                    appendLog("[BFG] 回读一致：0x\(String(format: "%02X", raw))")
+                } else {
+                    alert = AlertState(title: "校验不一致",
+                                       message: "写入 0x\(String(format: "%02X", target))，回读 0x\(String(format: "%02X", raw))。可能该板型不接受这一档。")
                 }
             } catch {
-                appendLog("[EBS] 触发失败：\(error.localizedDescription)")
+                status = error.localizedDescription
+                alert = AlertState(title: "写入失败", message: error.localizedDescription)
             }
         }
+    }
+
+    func restoreBatteryCapacity() {
+        guard let original = batteryOriginal else {
+            alert = AlertState(title: "没有可恢复的值", message: "先点一次「读取」。")
+            return
+        }
+        batteryVoltage = BfgProfileCatalog.nominalVoltage(original)
+        batteryCapacityAh = Double(BfgProfileCatalog.expectedCore(original)) / 1000.0
+        writeBatteryCapacity()
     }
 
     // MARK: - 日志
@@ -986,6 +1121,7 @@ enum WriteKind {
     case lightingFirmware
     case mz3SpeedToggleFirmware
     case mz3TftEgg
+    case tftPowerPanel
     case tftStock
     case customDIS
     case customTFT
@@ -997,9 +1133,10 @@ enum WriteKind {
         case .disVoltageStock: return "DIS 原厂 + 时间电压"
         case .disVoltageUnlock: return "DIS 显示解锁 + 时间电压"
         case .disRescue: return "DIS F2Z 救砖"
-        case .lightingFirmware: return "灯效固件 v7"
+        case .lightingFirmware: return "灯效固件 v12"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
+        case .tftPowerPanel: return "TFT 功率面板 v17"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1034,6 +1171,12 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n刷入后才能在「MZ3 速度显示」里切换开关。"
+            )
+        case .tftPowerPanel:
+            let asset = FirmwareCatalog.mzMixPowerPanelV17
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -1082,6 +1225,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(asset)
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
+        case .tftPowerPanel:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingFirmware:

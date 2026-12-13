@@ -5,6 +5,7 @@ import WebKit
 
 struct BFGContentView: View {
     var onClose: (() -> Void)? = nil
+    var bridge: VehicleBLEClient? = nil
     @StateObject private var model = BFGAppModel()
 
     var body: some View {
@@ -22,7 +23,10 @@ struct BFGContentView: View {
                 LicenseSheet()
             }
             .onDisappear { model.cancelActiveWork() }
-            .onAppear { model.onRequestClose = onClose }
+            .onAppear {
+                model.onRequestClose = onClose
+                model.bridge = bridge
+            }
             .alert(item: $model.notice) { notice in
                 Alert(title: Text(notice.title), message: Text(notice.message), dismissButton: .default(Text("好")))
             }
