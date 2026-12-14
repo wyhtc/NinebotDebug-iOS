@@ -259,7 +259,7 @@ struct UpSavedKeysList: View {
                             .foregroundStyle(Up.accent)
                             .buttonStyle(.plain)
                     }
-                    if key.deviceID != model.savedKeys.last?.deviceID { Divider() }
+                    if key.id != model.savedKeys.last?.deviceID { Divider() }
                 }
                 Button("清空全部") { model.deleteAllSavedKeys() }
                     .font(.system(size: 12))
