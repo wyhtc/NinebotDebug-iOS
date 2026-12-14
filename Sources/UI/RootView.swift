@@ -650,26 +650,15 @@ struct RootView: View {
     private var extraSection: some View {
         Section {
             DisclosureGroup("灯效（P 档 / 行车灯）") {
+                Text("呼吸模式在「P 档灯」的模式里选，不需要单独的呼吸灯命令。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 zoneEditor(zone: 0, title: "P 档灯")
                 zoneEditor(zone: 1, title: "行车灯")
                 HStack(spacing: 18) {
                     Button("读取") { model.readLighting() }
                     Button("写入") { model.writeLighting() }
                     Button("默认") { model.resetLighting() }
-                    Spacer()
-                }
-                .buttonStyle(.borderless)
-            }
-
-            DisclosureGroup("P 档呼吸灯") {
-                ColorPicker("颜色", selection: Binding(
-                    get: { Color(red: Double(model.pBreathe.r)/255, green: Double(model.pBreathe.g)/255, blue: Double(model.pBreathe.b)/255) },
-                    set: { model.setPBreatheColor($0) }
-                ), supportsOpacity: false)
-                HStack(spacing: 18) {
-                    Button("读取") { model.readPBreathe() }
-                    Button("写入") { model.writePBreathe() }
-                    Button("默认") { model.resetPBreathe() }
                     Spacer()
                 }
                 .buttonStyle(.borderless)
