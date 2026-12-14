@@ -97,6 +97,10 @@ final class AppModel: ObservableObject {
     @Published var lastDeviceName = ""
     @Published var profile: FirmwareProfile = .untested
 
+    // 手动选过方案后，同一台车不再被 SN 自动选型覆盖
+    @Published var manualProfilePick = false
+    private var lastAutoSerial = ""
+
     // 固件
     @Published var customDIS: CustomFirmware?
     @Published var customTFT: CustomFirmware?
@@ -275,7 +279,24 @@ final class AppModel: ObservableObject {
         // 还会把连接拖到车端主动断开，导致来不及配对。
     }
 
+    /// 用户在界面上手动切方案：记住选择，避免下次读身份被自动选型盖回去
+    func selectProfile(_ value: FirmwareProfile) {
+        guard value != profile else { return }
+        profile = value
+        manualProfilePick = true
+        persistProfile()
+        verifyProfile()
+        appendLog("[MODEL] 手动切换方案：\(value.rawValue)")
+    }
+
     private func autoSelectProfile(for serial: String) {
+        // 同一台车、且用户手动选过：尊重手动选择
+        if serial == lastAutoSerial, manualProfilePick {
+            appendLog("[MODEL] 已手动选择方案，跳过自动选型")
+            return
+        }
+        lastAutoSerial = serial
+        manualProfilePick = false
         let code = String(serial.prefix(4)).uppercased()
         let target: FirmwareProfile?
         switch code {
