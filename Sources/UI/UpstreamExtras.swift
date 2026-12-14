@@ -243,7 +243,7 @@ struct UpSavedKeysList: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Up.muted)
             } else {
-                ForEach(model.savedKeys, id: \.deviceID) { key in
+                ForEach(model.savedKeys) { key in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(key.name.isEmpty ? key.serial : key.name)
@@ -259,7 +259,7 @@ struct UpSavedKeysList: View {
                             .foregroundStyle(Up.accent)
                             .buttonStyle(.plain)
                     }
-                    if key.id != model.savedKeys.last?.deviceID { Divider() }
+                    if key.id != model.savedKeys.last?.id { Divider() }
                 }
                 Button("清空全部") { model.deleteAllSavedKeys() }
                     .font(.system(size: 12))
