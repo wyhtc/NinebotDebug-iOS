@@ -280,6 +280,7 @@ final class AppModel: ObservableObject {
         case "36DC": target = .fz330
         case "0MDA": target = .cz90
         case "36DB": target = .fz3_110
+        case "2VDA": target = .mmax110mk2
         case "2PDE": target = .mzmix25
         case "1RDA", "1RDF": target = .mmax2
         case "0KDK": target = .f2z110

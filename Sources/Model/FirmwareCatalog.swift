@@ -11,6 +11,7 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     case f2z110max = "F2z 110 Max"
     case cz90 = "Cz90"
     case fz3_110 = "Fz3 110"
+    case mmax110mk2 = "MMax110MK2"
     case mzmax2025 = "MZMAX2025"
     case nzmix = "NZMIX"
     case f90m = "F90M / 老款 FZMix"
@@ -35,6 +36,7 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .f2z110max: return "F2z 110 Max v2401"
         case .cz90: return "Cz90 DIS v1323"
         case .fz3_110: return "Fz3 110 DIS v14.1.11"
+        case .mmax110mk2: return "MMax110 MK2 原厂恢复"
         case .mzmax2025: return "MZMAX2025 候选"
         case .nzmix: return "NZMIX 第三方 v3.14 / v3.18"
         case .f90m: return "F90M 解速 v2.5.11"
@@ -47,6 +49,8 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
 
     /// F90M 只有解速固件，没有原厂包
     var hasStock: Bool { self != .f90m }
+    /// MMax110 MK2 上游只提供原厂恢复包，没有单独的解速固件
+    var hasSpeed: Bool { self != .mmax110mk2 }
 }
 
 struct FirmwareAsset {
@@ -136,6 +140,16 @@ enum FirmwareCatalog {
         sha256: "7478532c51c43a8bd57964f1f51de03bf58fbbbdc72ef06936a63b15ad061f46",
         plainSha256: "bcf17f01b4c358dc43338be73cfe547eed39fd848e0c647c249814d8b67435a0",
         size: 392968, label: "灯效固件 v12（DIS v601）", thirdParty: false
+    )
+
+    // MARK: 2.8.7 新增
+
+    /// MMax110 MK2：上游只提供原厂恢复包（2VDA 前缀）
+    static let mmax110Mk2Stock = FirmwareAsset(
+        fileName: "MMAX110_MK2_stock.bin",
+        sha256: "ebfda3f868fcdd394e24c63cf28a8d69da78b1d9cd8ca5d5e1b7e5a50c9cbb86",
+        plainSha256: "2bfe3a328c14d395d2e60f06c2b1bcee48c4d9224c8bf41ffd6c63b1575a08ec",
+        size: 434_656, label: "MMax110 MK2 原厂恢复", thirdParty: false
     )
 
     // MARK: 2.8.5 新增
@@ -339,6 +353,7 @@ enum FirmwareCatalog {
         case .fz330: return fz330Stock
         case .cz90: return cz90Stock
         case .fz3_110: return fz3Stock
+        case .mmax110mk2: return mmax110Mk2Stock
         case .mzmax2025: return mzmax2025Candidate
         case .nzmix: return nzmixStock
         case .f90m: return f90mSpeed
@@ -356,6 +371,7 @@ enum FirmwareCatalog {
         case .fz330: return fz330Speed
         case .cz90: return cz90Speed
         case .fz3_110: return fz3Speed
+        case .mmax110mk2: return mmax110Mk2Stock
         case .mzmax2025: return mzmax2025Candidate
         case .nzmix: return nzmixStock
         case .f90m: return f90mSpeed
@@ -397,7 +413,7 @@ enum FirmwareCatalog {
         var seen = Set<String>()
         let candidates: [FirmwareAsset?] = [
             profile.hasStock ? stock(for: profile) : nil,
-            speed(for: profile),
+            profile.hasSpeed ? speed(for: profile) : nil,
             voltage(for: profile, stock: true),
             voltage(for: profile, stock: false),
             rescue(for: profile),
