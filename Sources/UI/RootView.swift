@@ -3,7 +3,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 struct RootView: View {
-    @StateObject private var model = AppModel()
+    @ObservedObject var model: AppModel
     @State private var importingDIS = false
     @State private var importingTFT = false
     @State private var showBFG = false

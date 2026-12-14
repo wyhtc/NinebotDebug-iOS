@@ -4,7 +4,7 @@ import SwiftUI
 struct NinebotDebugApp: App {
     var body: some Scene {
         WindowGroup {
-            RootView()
+            UpstreamReplicaHost()
         }
     }
 }
