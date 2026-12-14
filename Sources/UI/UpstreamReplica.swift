@@ -163,7 +163,8 @@ struct UpCollapsible<Content: View>: View {
                 .padding(.vertical, 15)
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
-                .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Up.surfaceAlt))
+                .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Up.surface))
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Up.border, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(title)
@@ -212,17 +213,17 @@ struct UpstreamReplicaView: View {
         VStack(spacing: 0) {
             header
             GeometryReader { geo in
-                ZStack {
+                ZStack(alignment: .topLeading) {
                     vehiclePage
-                        .frame(width: geo.size.width)
+                        .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                         .offset(x: page == 0 ? 0 : -geo.size.width)
                         .allowsHitTesting(page == 0)
                     firmwarePage
-                        .frame(width: geo.size.width)
+                        .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                         .offset(x: page == 1 ? 0 : geo.size.width)
                         .allowsHitTesting(page == 1)
                 }
-                .frame(width: geo.size.width, alignment: .leading)
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             }
             .clipped()
             .animation(.easeInOut(duration: 0.26), value: page)
