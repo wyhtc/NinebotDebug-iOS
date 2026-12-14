@@ -282,6 +282,10 @@ struct UpstreamReplicaView: View {
                 modelCard
                 if model.profile == .mzmix2024 {
                     lightingCard
+                    UpCollapsible(title: "灯效与诊断") {
+                        UpDiagnosticsContent(model: model)
+                    }
+                    .padding(.top, 18)
                 }
 
                 batteryPanel
@@ -482,21 +486,28 @@ struct UpstreamReplicaView: View {
     private var lightingCard: some View {
         VStack(spacing: 0) {
             UpSectionLabel(text: "灯光")
-            HStack(spacing: 10) {
-                UpOperationRow(title: "P 档灯", subtitle: "颜色与动画独立设置", enabled: model.authenticated) {
-                    model.readLighting()
+            UpCard(padding: 16) {
+                UpLightingZoneEditor(model: model, zone: LightingProtocol.parking)
+                Divider().padding(.vertical, 6)
+                UpLightingZoneEditor(model: model, zone: LightingProtocol.running)
+                HStack(spacing: 10) {
+                    UpSmallButton(title: "读取") { model.readLighting() }
+                    UpSmallButton(title: "写入") { model.writeLighting() }
+                    UpSmallButton(title: "默认") { model.resetLighting() }
+                    Spacer()
                 }
-                UpOperationRow(title: "行车灯", subtitle: "颜色与动画独立设置", enabled: model.authenticated) {
-                    model.readLighting()
-                }
+                .padding(.top, 8)
             }
-            Text("需要先刷入灯效固件 v13 才支持 5 种模式与频率。")
+            Text(model.lightingLoaded
+                 ? "先读取再改；写入会把 P 档和行车灯一起下发。"
+                 : "点「读取」获取当前灯效。需要灯效固件 v13。")
                 .font(.system(size: 11))
                 .foregroundStyle(Up.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 10)
         }
     }
+
 
     // MARK: 固件页
 
@@ -543,6 +554,28 @@ struct UpstreamReplicaView: View {
                 .padding(.top, 10)
 
                 // 与该方案相关的其余操作直接列出，不再折叠
+                if model.profile == .f2z110 {
+                    UpOperationRow(title: "写入 F2z 110 救砖固件",
+                                   subtitle: "MZ2024 兼容层 · 仅在引导层拒绝 raw 固件时使用",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.disRescue)
+                    }
+                    .padding(.top, 10)
+                }
+                if FirmwareCatalog.voltage(for: model.profile, stock: true) != nil {
+                    UpOperationRow(title: "写入 DIS 原厂 + 时间电压 V1",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.disVoltageStock)
+                    }
+                    .padding(.top, 10)
+                }
+                if FirmwareCatalog.voltage(for: model.profile, stock: false) != nil {
+                    UpOperationRow(title: "写入 DIS 显示解锁 + 时间电压 V2",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.disVoltageUnlock)
+                    }
+                    .padding(.top, 10)
+                }
                 if model.profile.hasSpeed {
                     UpOperationRow(title: "写入 DIS 显示解锁",
                                    subtitle: FirmwareCatalog.speed(for: model.profile).fileName,
@@ -550,6 +583,38 @@ struct UpstreamReplicaView: View {
                         model.requestWrite(.disSpeed)
                     }
                     .padding(.top, 10)
+                }
+                if model.profile == .mz3_30 {
+                    UpOperationRow(title: "写入 MZ3 可控速度显示固件",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.mz3SpeedToggleFirmware)
+                    }
+                    .padding(.top, 12)
+
+                    UpOperationRow(title: "写入 MZ3 TFT 彩蛋版 v607",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.mz3TftEgg)
+                    }
+                    .padding(.top, 10)
+
+                    HStack(spacing: 10) {
+                        UpSmallButton(title: "读 0xFE 状态") { model.readMz3Speed() }
+                        if let t = model.mz3Toggle {
+                            UpSmallButton(title: t.unlocked ? "锁定速度显示" : "解锁速度显示") {
+                                model.setMz3Speed(!t.unlocked)
+                            }
+                        }
+                        Spacer()
+                    }
+                    .padding(.top, 10)
+
+                    if let t = model.mz3Toggle {
+                        Text(t.unlocked ? "速度显示：已解锁（raw 0x\(String(format: "%04X", t.raw))）"
+                             : "速度显示：已锁定（raw 0x\(String(format: "%04X", t.raw))）")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(Up.muted)
+                            .padding(.top, 6)
+                    }
                 }
                 if model.profile == .mzmix2024 {
                     UpOperationRow(title: "TFT 功率面板 v17",
@@ -726,12 +791,19 @@ struct UpSettingsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
+                    UpSectionLabel(text: "外观")
+                    UpCard(padding: 16) { UpAppearancePicker(model: model) }
+                    .padding(.bottom, 10)
+
                     UpSectionLabel(text: "维护")
                     UpButton(title: "完整功能（灯效/功率/诊断）", height: 52) { showFull = true }
                         .padding(.bottom, 10)
                     UpButton(title: "协议自检", height: 52) { model.runSelfTest() }
-                    UpButton(title: "已保存密钥", height: 52) { model.refreshSavedKeys() }
-                        .padding(.top, 10)
+                    UpCollapsible(title: "已保存密钥") {
+                        UpSavedKeysList(model: model)
+                    }
+                    .padding(.top, 10)
+                    .onAppear { model.refreshSavedKeys() }
                     Button {
                         showDisclaimer = true
                     } label: {
