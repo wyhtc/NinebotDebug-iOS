@@ -4,6 +4,13 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: 检出并构建的分支（自动同步后用于构建合并后的 main）
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -14,36 +21,60 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - name: Preflight (firmware hashes + catalog)
         run: sh scripts/preflight.sh
 
+      - name: Resolve version from upstream release
+        id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # 以上游 Jun28-CncU/NinebotDebug-iOS 最新 Release 的 tag 为准，保持版本号一致
+          UP_TAG=$(gh api repos/Jun28-CncU/NinebotDebug-iOS/releases/latest --jq .tag_name 2>/dev/null || true)
+          if [ -n "${UP_TAG:-}" ]; then
+            V="${UP_TAG#v}"
+            echo "取上游最新 Release：$UP_TAG → 版本 $V"
+          else
+            V=$(grep -oE 'MARKETING_VERSION: "[0-9.]+"' project.yml | head -1 | grep -oE '[0-9.]+' || echo 2.8.0)
+            echo "上游暂无 Release，回退 project.yml 版本：$V"
+          fi
+
+          # 每个版本号只对应一条 Release：同一上游版本重复构建时就地更新该 Release（覆盖 IPA）
+          TAG="v${V}"
+
+          # build 号必须 ≥ 上游（AltStore 按 version+build 判断是否更新）
+          # 上游 tag 形如 v2.8.0.72 → build = 72*100000 + run 号：既大于上游的 72，又随每次构建递增
+          # （旧包会被就地覆盖，所以 build 是唯一能被 AltStore 感知"有新包"的信号）
+          PATCH=$(echo "$V" | awk -F. '{print ($4==""?0:$4)}')
+          if [ "$PATCH" -gt 0 ]; then
+            BUILD=$((PATCH*100000 + GITHUB_RUN_NUMBER))
+            echo "build 号：${BUILD}（上游同版本 build=${PATCH}）"
+          else
+            BUILD="${GITHUB_RUN_NUMBER}"
+            echo "上游 tag 无构建号段，build 回退为 run 号 ${BUILD}"
+          fi
+
+          REL_NAME="No.9调试 ${V}"
+          IPA_NAME="NinebotDebug-${V}-unsigned.ipa"
+
+          echo "MARKETING_VERSION=$V" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          echo "REL_NAME=$REL_NAME" >> "$GITHUB_ENV"
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Cache XcodeGen
-        id: cache-xcodegen
-        uses: actions/cache@v4
-        with:
-          path: tools/xcodegen
-          key: xcodegen-${{ runner.os }}-2.42.0
-
-      - name: Fetch XcodeGen (prebuilt)
-        if: steps.cache-xcodegen.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p tools
-          curl -sSL --retry 3 --max-time 120 \
-            https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip -o /tmp/xcodegen.zip
-          unzip -q -o /tmp/xcodegen.zip -d tools
-          chmod +x tools/xcodegen/bin/xcodegen
-          tools/xcodegen/bin/xcodegen --version
-
-      - name: Put XcodeGen on PATH
-        run: |
-          echo "$PWD/tools/xcodegen/bin" >> "$GITHUB_PATH"
-          ls tools/xcodegen/share/xcodegen/SettingPresets >/dev/null
-          tools/xcodegen/bin/xcodegen --version
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -52,18 +83,15 @@ jobs:
         id: build
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            export MARKETING_VERSION="2.8.8.${GITHUB_RUN_NUMBER}"
-          fi
-          echo "MARKETING_VERSION=${MARKETING_VERSION:-2.8.8}" >> "$GITHUB_ENV"
+          echo "使用版本号 MARKETING_VERSION=${MARKETING_VERSION}"
           xcodebuild \
             -project NinebotDebug.xcodeproj \
             -scheme NinebotDebug \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
-            MARKETING_VERSION="${MARKETING_VERSION:-2.8.8}" \
-            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            MARKETING_VERSION="${MARKETING_VERSION:-2.8.0}" \
+            CURRENT_PROJECT_VERSION="${BUILD}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -73,67 +101,224 @@ jobs:
         run: |
           APP="build/Build/Products/Release-iphoneos/NinebotDebug.app"
           test -d "$APP"
-          rm -rf Payload No.9.ipa
+          rm -rf Payload *.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry No.9.ipa Payload
-          ls -lh No.9.ipa
+          zip -qry "$IPA_NAME" Payload
+          ls -lh "$IPA_NAME"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: No9-ipa
-          path: No.9.ipa
+          name: ${{ env.IPA_NAME }}
+          path: ${{ env.IPA_NAME }}
           retention-days: 30
 
       - name: Publish release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: ncipollo/release-action@v1
-        with:
-          tag: v${{ env.MARKETING_VERSION }}
-          name: No.9调试 ${{ env.MARKETING_VERSION }}
-          body: "自动构建的未签名 IPA。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
-          artifacts: No.9.ipa
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Prune old releases (keep 5)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # 只清理本工作流派生的 v<version>.<run> 标签，保留最近 5 个；latest 别名始终指向最新
-          gh release list --limit 60 --json tagName,createdAt \
-            --jq 'sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \
-            | while read -r tag; do
-                case "$tag" in
-                  v2.*.*) echo "删除旧发行版 $tag"; gh release delete "$tag" --yes --cleanup-tag || true ;;
-                  *) echo "跳过 $tag" ;;
-                esac
+          NOTE="自动构建的未签名 IPA（版本与上游 Release 对齐，build ${BUILD}）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          # 每个版本号只保留一条 Release：已存在就覆盖资产，不存在才新建
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # 清掉本 Release 里其它 .ipa 资产（旧命名遗留），保证只留一个包
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name' 2>/dev/null | while read -r n; do
+                [ -z "$n" ] && continue
+                [ "$n" = "$IPA_NAME" ] && continue
+                case "$n" in *.ipa) gh release delete-asset "$TAG" "$n" --repo "$GITHUB_REPOSITORY" || true ;; esac
               done
+            gh release upload "$TAG" "$IPA_NAME" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --title "$REL_NAME" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
+            echo "已就地更新 Release ${TAG}：${IPA_NAME}"
+          else
+            gh release create "$TAG" "$IPA_NAME" --title "$REL_NAME" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
+            echo "已新建 Release ${TAG}：${IPA_NAME}"
+          fi
 
       - name: Refresh AltStore source
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
-          SIZE=$(wc -c < No.9.ipa | tr -d ' ')
+          SIZE=$(wc -c < "$IPA_NAME" | tr -d ' ')
           VERSION="${MARKETING_VERSION}"
-          python3 - "$SIZE" "$VERSION" "$GITHUB_RUN_NUMBER" <<'PY'
+          python3 - "$SIZE" "$VERSION" "${BUILD}" "${TAG}" "${GITHUB_REPOSITORY}" "${IPA_NAME}" <<'PY'
           import json, sys, datetime
-          size, version, build = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+          size, version, build, tag, repo, ipa = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
           path = 'altstore/source.json'
           data = json.load(open(path))
           app = data['apps'][0]
+          today = datetime.date.today().isoformat()
+          url = f"https://github.com/{repo}/releases/download/{tag}/{ipa}"
+
           app['version'] = version
           app['buildVersion'] = build
           app['size'] = size
-          app['versionDate'] = datetime.date.today().isoformat()
-          latest = app['versions'][0]
-          latest.update({"version": version, "buildVersion": build, "size": size,
-                         "date": datetime.date.today().isoformat()})
+          app['versionDate'] = today
+          app['downloadURL'] = url
+
+          entry = {"version": version, "buildVersion": build, "date": today,
+                   "downloadURL": url, "size": size,
+                   "minOSVersion": app['versions'][0].get('minOSVersion', '16.0')}
+
+          # 保留历史：同版本号只留最新一条，不同上游版本全部保留（可回滚）
+          old = [v for v in app['versions'] if v.get('version') != version]
+          app['versions'] = [entry] + old
+
           json.dump(data, open(path, 'w'), ensure_ascii=False, indent=2)
+          print(f"AltStore 源已更新：{version} (build {build})，历史版本 {len(app['versions'])} 条")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add altstore/source.json
           git diff --cached --quiet || git commit -m "chore: refresh AltStore source [skip ci]"
-          git push || true
+          # checkout 后是分离 HEAD，必须显式指定目标分支
+          # 构建期间可能有并发提交，推送带重试
+          for i in 1 2 3; do
+            git push origin HEAD:main && break
+            echo "AltStore 源推送被拒，第 $i 次重试"
+            git fetch -q origin main || true
+            git rebase -q origin/main || { git rebase --abort 2>/dev/null || true; echo "::warning::AltStore 源推送失败（rebase 冲突）"; break; }
+            sleep 2
+          done
+
+      - name: Notify (PushPlus / Bark / WeCom)
+        if: github.event_name != 'pull_request'
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          BARK_URL: ${{ secrets.BARK_URL }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          ver   = os.environ.get('MARKETING_VERSION', '')
+          build = os.environ.get('BUILD', '')
+          tag   = os.environ.get('TAG', '')
+          name  = os.environ.get('IPA_NAME', '')
+          repo  = os.environ.get('GITHUB_REPOSITORY', '')
+
+          size = os.path.getsize(name) if name and os.path.exists(name) else 0
+          down = f"https://github.com/{repo}/releases/download/{tag}/{name}"
+          rel  = f"https://github.com/{repo}/releases/tag/{tag}"
+
+          title = f"九号调试 {ver} 编译完成"
+          body  = (f"版本 {ver}（build {build}）\n"
+                   f"文件 {name}（{size // 1024} KB）\n\n"
+                   f"下载：{down}\n"
+                   f"Release：{rel}")
+
+          def post(url, payload):
+              req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                                           headers={'Content-Type': 'application/json'})
+              return urllib.request.urlopen(req, timeout=15).read().decode()
+
+          sent = []
+
+          pp = os.environ.get('PUSHPLUS_TOKEN', '').strip()
+          if pp:
+              try:
+                  post('https://www.pushplus.plus/send',
+                       {'token': pp, 'title': title, 'template': 'html',
+                        'content': body.replace('\n', '<br>')})
+                  sent.append('PushPlus(微信)')
+              except Exception as e:
+                  print('PushPlus 推送失败:', e)
+
+          bk = os.environ.get('BARK_URL', '').strip()
+          if bk:
+              try:
+                  post(bk.rstrip('/'), {'title': title, 'body': body,
+                                        'group': '九号调试', 'url': down, 'level': 'timeSensitive'})
+                  sent.append('Bark(iPhone)')
+              except Exception as e:
+                  print('Bark 推送失败:', e)
+
+          wc = os.environ.get('WECOM_WEBHOOK', '').strip()
+          if wc:
+              try:
+                  post(wc, {'msgtype': 'text', 'text': {'content': f"{title}\n{body}"}})
+                  sent.append('企业微信')
+              except Exception as e:
+                  print('企业微信推送失败:', e)
+
+          tk, tc = os.environ.get('TG_BOT_TOKEN', '').strip(), os.environ.get('TG_CHAT_ID', '').strip()
+          if tk and tc:
+              try:
+                  post(f'https://api.telegram.org/bot{tk}/sendMessage',
+                       {'chat_id': tc, 'text': f"{title}\n{body}"})
+                  sent.append('Telegram')
+              except Exception as e:
+                  print('Telegram 推送失败:', e)
+
+          fs = os.environ.get('FEISHU_WEBHOOK', '').strip()
+          if fs:
+              try:
+                  post(fs, {'msg_type': 'text', 'content': {'text': f"{title}\n{body}"}})
+                  sent.append('飞书')
+              except Exception as e:
+                  print('飞书推送失败:', e)
+
+          print('已推送渠道:', '、'.join(sent) if sent else '（未配置任何通知渠道，跳过）')
+          PY
+
+      - name: Notify failure
+        if: failure()
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          BARK_URL: ${{ secrets.BARK_URL }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          repo = os.environ.get('GITHUB_REPOSITORY', '')
+          run  = os.environ.get('GITHUB_RUN_ID', '')
+          url  = f"https://github.com/{repo}/actions/runs/{run}"
+          title = "九号调试 编译失败"
+          body  = f"这次构建没有成功，Release 停在上一个能用的版本。\n\n日志：{url}"
+
+          def post(u, payload):
+              req = urllib.request.Request(u, data=json.dumps(payload).encode(),
+                                           headers={'Content-Type': 'application/json'})
+              return urllib.request.urlopen(req, timeout=15).read().decode()
+
+          ok = []
+          def try_post(label, fn):
+              try:
+                  fn(); ok.append(label)
+              except Exception as e:
+                  print(label, '推送失败:', e)
+
+          pp = os.environ.get('PUSHPLUS_TOKEN', '').strip()
+          if pp:
+              try_post('PushPlus(微信)', lambda: post('https://www.pushplus.plus/send',
+                  {'token': pp, 'title': title, 'template': 'html', 'content': body.replace('\n', '<br>')}))
+
+          bk = os.environ.get('BARK_URL', '').strip()
+          if bk:
+              try_post('Bark(iPhone)', lambda: post(bk.rstrip('/'),
+                  {'title': title, 'body': body, 'group': '九号调试', 'url': url, 'level': 'timeSensitive'}))
+
+          wc = os.environ.get('WECOM_WEBHOOK', '').strip()
+          if wc:
+              try_post('企业微信', lambda: post(wc, {'msgtype': 'text', 'text': {'content': f"{title}\n{body}"}}))
+
+          tk, tc = os.environ.get('TG_BOT_TOKEN', '').strip(), os.environ.get('TG_CHAT_ID', '').strip()
+          if tk and tc:
+              try_post('Telegram', lambda: post(f'https://api.telegram.org/bot{tk}/sendMessage',
+                  {'chat_id': tc, 'text': f"{title}\n{body}"}))
+
+          fs = os.environ.get('FEISHU_WEBHOOK', '').strip()
+          if fs:
+              try_post('飞书', lambda: post(fs, {'msg_type': 'text', 'content': {'text': f"{title}\n{body}"}}))
+
+          print('已推送渠道:', '、'.join(ok) if ok else '（未配置任何通知渠道）')
+          PY
