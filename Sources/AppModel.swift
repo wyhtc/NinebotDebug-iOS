@@ -74,6 +74,8 @@ final class AppModel: ObservableObject {
     @Published var throttleBusy = false
     @Published var lighting: LightingProtocol.Settings = LightingProtocol.defaults
     @Published var lightingLoaded = false
+    /// nil = 尚未检测；true = F1 灯效协议可用（已刷 v12）；false = 未刷/被覆盖
+    @Published var lightingFirmwareReady: Bool?
     @Published var pBreathe = (r: 255, g: 105, b: 180)
     @Published var powerSample: PowerDiagnostic.Sample?
     @Published var powerPeak: PowerPeak.Snapshot?
@@ -139,6 +141,7 @@ final class AppModel: ObservableObject {
             self?.authenticated = true
             self?.appendLog("[AUTH] Encryption2 认证成功")
             self?.startKeepAlive()
+            self?.probeLightingFirmware()
         }
         client.onDisconnected = { [weak self] reason in
             self?.stopKeepAlive()
@@ -249,6 +252,7 @@ final class AppModel: ObservableObject {
         client.disconnect()
         connected = false
         authenticated = false
+        lightingFirmwareReady = nil
         identity = nil
         hasSavedKey = false
         deviceTitle = "未连接"
@@ -315,6 +319,7 @@ final class AppModel: ObservableObject {
                 authenticated = true
                 status = "认证成功，可以执行固件操作"
                 appendLog("[AUTH] 使用本机密钥完成认证")
+                probeLightingFirmware()
             } catch {
                 authenticated = false
                 status = error.localizedDescription
@@ -711,6 +716,16 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: - 灯效 / 功率
+
+    func probeLightingFirmware() {
+        guard authenticated else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            let ok = await self.client.probeLightingFirmware()
+            await MainActor.run { self.lightingFirmwareReady = ok }
+            self.appendLog(ok ? "[EBS] 灯效协议可用（DIS v12）" : "[EBS] 未检测到灯效固件 v12")
+        }
+    }
 
     func readLighting() {
         runExtra("读取灯效") {

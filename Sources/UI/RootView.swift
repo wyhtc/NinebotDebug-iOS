@@ -351,7 +351,7 @@ struct RootView: View {
                     Button {
                         model.requestWrite(.lightingFirmware)
                     } label: {
-                        writeLabel("写入灯效固件 v12", "DIS v601 专用，刷完才有灯光设置", symbol: "lightbulb.led")
+                        writeLabel("写入灯效固件 v12", lightingStatusText(model), symbol: "lightbulb.led")
                     }
                     .disabled(!canWrite)
                 }
@@ -909,6 +909,14 @@ struct RootView: View {
             Text(model.authenticated
                  ? "改写计量模块的容量档与电压档。写错会让电量、续航与充电指示失真，写入前会自动保存读取值用于「恢复」。"
                  : "连接并认证后可读取或写入。")
+        }
+    }
+
+    private func lightingStatusText(_ model: AppModel) -> String {
+        switch model.lightingFirmwareReady {
+        case .some(true): return "当前 DIS：灯效 v12 已就绪"
+        case .some(false): return "当前 DIS：未检测到 v12，刷完才有灯光设置"
+        case .none: return "DIS v601 专用，刷完才有灯光设置"
         }
     }
 

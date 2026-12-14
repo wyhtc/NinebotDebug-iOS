@@ -685,6 +685,16 @@ final class VehicleBLEClient: NSObject {
         return Mz3SpeedToggle(unlocked: unlocked, raw: raw)
     }
 
+    /// 探测当前 DIS 是否支持 F1 灯效协议（即是否刷了灯效固件 v12）
+    func probeLightingFirmware() async -> Bool {
+        do {
+            _ = try await sendPlain(LightingProtocol.readRequest(), timeout: 2) { LightingProtocol.isReply($0) }
+            return true
+        } catch {
+            return false
+        }
+    }
+
     // MARK: - 显示修复（F7）
 
     func readDisplayCap() async throws -> Bool {
