@@ -22,7 +22,9 @@ struct RootView: View {
                 if model.profile == .mz3_30 {
                     mz3Section
                 }
-                lightSection
+                if model.profile == .mzmix2024 {
+                    lightSection
+                }
                 if model.profile == .mzmix2024 {
                     Button {
                         model.requestWrite(.tftPowerPanel)
