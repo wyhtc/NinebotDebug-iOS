@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15  # TEMP: intel 池排队拥堵，临时切 arm64 池出包，成包后改回 macos-15-intel
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
