@@ -134,12 +134,12 @@ enum FirmwareCatalog {
         size: 404_728, label: "FZ330 显示解速 v4", thirdParty: false
     )
 
-    /// 独立灯效固件 v7：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
+    /// 独立灯效固件 v13：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
     static let lightingFirmware = FirmwareAsset(
-        fileName: "DIS_v601_v4_Lighting_BLE_v12_DisplayFix_blueEncrypt.bin",
-        sha256: "7478532c51c43a8bd57964f1f51de03bf58fbbbdc72ef06936a63b15ad061f46",
-        plainSha256: "bcf17f01b4c358dc43338be73cfe547eed39fd848e0c647c249814d8b67435a0",
-        size: 392968, label: "灯效固件 v12（DIS v601）", thirdParty: false
+        fileName: "DIS_v601_v4_Lighting_BLE_v13_SingleColorFix_blueEncrypt.bin",
+        sha256: "58ff2b11bd4efca6be15529f1f828cbf10e952f47a1343f65156444c5ab32dbb",
+        plainSha256: "d074cb3192c1d98aea45c4d182c9c1fb7dce80088afa53cadecc75d80f6010e5",
+        size: 392968, label: "灯效固件 v13（DIS v601）", thirdParty: false
     )
 
     // MARK: 2.8.7 新增

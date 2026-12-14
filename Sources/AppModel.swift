@@ -74,7 +74,7 @@ final class AppModel: ObservableObject {
     @Published var throttleBusy = false
     @Published var lighting: LightingProtocol.Settings = LightingProtocol.defaults
     @Published var lightingLoaded = false
-    /// nil = 尚未检测；true = F1 灯效协议可用（已刷 v12）；false = 未刷/被覆盖
+    /// nil = 尚未检测；true = F1 灯效协议可用（已刷 v13）；false = 未刷/被覆盖
     @Published var lightingFirmwareReady: Bool?
     @Published var pBreathe = (r: 255, g: 105, b: 180)
     @Published var powerSample: PowerDiagnostic.Sample?
@@ -519,6 +519,13 @@ final class AppModel: ObservableObject {
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 status = "固件写入完成"
                 appendLog("===== 写入完成 =====")
+                // F7 只存在仪表 RAM，刷写重启后会自动回到「已关闭」；
+                // 如果刷之前是开启的，记下来，等重新认证后自动补发一次
+                if displayCapEnabled == true {
+                    pendingDisplayCapRestore = true
+                    displayCapEnabled = nil
+                    appendLog("[F7] 刷写前显示修复为开启，重新连接后自动恢复")
+                }
             } catch {
                 stage = "写入失败"
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
@@ -723,7 +730,8 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             let ok = await self.client.probeLightingFirmware()
             await MainActor.run { self.lightingFirmwareReady = ok }
-            self.appendLog(ok ? "[EBS] 灯效协议可用（DIS v12）" : "[EBS] 未检测到灯效固件 v12")
+            self.appendLog(ok ? "[EBS] 灯效协议可用（DIS v13）" : "[EBS] 未检测到灯效固件 v13")
+            self.restoreDisplayCapIfNeeded()
         }
     }
 
@@ -777,6 +785,24 @@ final class AppModel: ObservableObject {
 
     // MARK: - 显示修复（F7）
     @Published var displayCapEnabled: Bool?
+    /// 刷写前 F7 是开启状态时记下，仪表重启并重新认证后自动重新开启
+    @Published var pendingDisplayCapRestore = false
+
+    /// 刷写后重新认证时，自动把 F7 显示修复恢复为开启
+    func restoreDisplayCapIfNeeded() {
+        guard pendingDisplayCapRestore, authenticated else { return }
+        pendingDisplayCapRestore = false
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let actual = try await self.client.setDisplayCap(true)
+                await MainActor.run { self.displayCapEnabled = actual }
+                self.appendLog(actual ? "[F7] 已自动恢复显示修复（不限 25 km/h）" : "[F7] 自动恢复未生效")
+            } catch {
+                self.appendLog("[F7] 自动恢复失败：\(error.localizedDescription)")
+            }
+        }
+    }
 
     func readDisplayCap() {
         runExtra("读取显示修复") { self.displayCapEnabled = try await self.client.readDisplayCap() }
@@ -1176,7 +1202,7 @@ enum WriteKind {
         case .disVoltageStock: return "DIS 原厂 + 时间电压"
         case .disVoltageUnlock: return "DIS 显示解锁 + 时间电压"
         case .disRescue: return "DIS F2Z 救砖"
-        case .lightingFirmware: return "灯效固件 v12"
+        case .lightingFirmware: return "灯效固件 v13"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"

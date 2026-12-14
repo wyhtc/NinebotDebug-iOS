@@ -351,7 +351,7 @@ struct RootView: View {
                     Button {
                         model.requestWrite(.lightingFirmware)
                     } label: {
-                        writeLabel("写入灯效固件 v12", lightingStatusText(model), symbol: "lightbulb.led")
+                        writeLabel("写入灯效固件 v13", lightingStatusText(model), symbol: "lightbulb.led")
                     }
                     .disabled(!canWrite)
                 }
@@ -644,7 +644,7 @@ struct RootView: View {
             Text("灯光 · 油门爆闪")
         } footer: {
             Text(model.authenticated
-                 ? "需要先刷「灯效固件 v12」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
+                 ? "需要先刷「灯效固件 v13」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
                  : "连接并认证后才能读取或写入油门设置。")
         }
     }
@@ -914,8 +914,8 @@ struct RootView: View {
 
     private func lightingStatusText(_ model: AppModel) -> String {
         switch model.lightingFirmwareReady {
-        case .some(true): return "当前 DIS：灯效 v12 已就绪"
-        case .some(false): return "当前 DIS：未检测到 v12，刷完才有灯光设置"
+        case .some(true): return "当前 DIS：灯效 v13 已就绪"
+        case .some(false): return "当前 DIS：未检测到 v13，刷完才有灯光设置"
         case .none: return "DIS v601 专用，刷完才有灯光设置"
         }
     }
@@ -1017,7 +1017,7 @@ struct RootView: View {
 
     private var aboutSection: some View {
         Section {
-            LabeledContent("版本", value: "2.8.7")
+            LabeledContent("版本", value: "2.8.8")
             Picker("外观", selection: Binding(
                 get: { model.appearance },
                 set: { model.appearance = $0; model.persistAppearance() }
@@ -1080,7 +1080,7 @@ struct RootView: View {
         } header: {
             Text("关于")
         } footer: {
-            Text("基于上游 Android 2.8.7 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
+            Text("基于上游 Android 2.8.8 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
         }
     }
 
