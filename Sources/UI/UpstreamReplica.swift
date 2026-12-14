@@ -211,16 +211,20 @@ struct UpstreamReplicaView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            ZStack {
-                vehiclePage
-                    .opacity(page == 0 ? 1 : 0)
-                    .offset(x: page == 0 ? 0 : -40)
-                    .allowsHitTesting(page == 0)
-                firmwarePage
-                    .opacity(page == 1 ? 1 : 0)
-                    .offset(x: page == 1 ? 0 : 40)
-                    .allowsHitTesting(page == 1)
+            GeometryReader { geo in
+                ZStack {
+                    vehiclePage
+                        .frame(width: geo.size.width)
+                        .offset(x: page == 0 ? 0 : -geo.size.width)
+                        .allowsHitTesting(page == 0)
+                    firmwarePage
+                        .frame(width: geo.size.width)
+                        .offset(x: page == 1 ? 0 : geo.size.width)
+                        .allowsHitTesting(page == 1)
+                }
+                .frame(width: geo.size.width, alignment: .leading)
             }
+            .clipped()
             .animation(.easeInOut(duration: 0.26), value: page)
             statusPanel
             bottomNav
@@ -281,11 +285,24 @@ struct UpstreamReplicaView: View {
                 UpSectionLabel(text: "车型方案")
                 modelCard
                 if model.profile == .mzmix2024 {
-                    lightingCard
-                    UpCollapsible(title: "灯效与诊断") {
+                    UpCollapsible(title: "灯光") {
+                        UpCard(padding: 16) {
+                            UpLightingZoneEditor(model: model, zone: LightingProtocol.parking)
+                            Divider().padding(.vertical, 6)
+                            UpLightingZoneEditor(model: model, zone: LightingProtocol.running)
+                            HStack(spacing: 10) {
+                                UpSmallButton(title: "读取") { model.readLighting() }
+                                UpSmallButton(title: "写入") { model.writeLighting() }
+                                UpSmallButton(title: "默认") { model.resetLighting() }
+                                Spacer()
+                            }
+                            .padding(.top, 8)
+                        }
+                    }
+                    UpCollapsible(title: "灯效") {
                         UpDiagnosticsContent(model: model)
                     }
-                    .padding(.top, 18)
+                    .padding(.top, 10)
                 }
 
                 batteryPanel
@@ -482,32 +499,6 @@ struct UpstreamReplicaView: View {
         }
         }
     }
-
-    private var lightingCard: some View {
-        VStack(spacing: 0) {
-            UpSectionLabel(text: "灯光")
-            UpCard(padding: 16) {
-                UpLightingZoneEditor(model: model, zone: LightingProtocol.parking)
-                Divider().padding(.vertical, 6)
-                UpLightingZoneEditor(model: model, zone: LightingProtocol.running)
-                HStack(spacing: 10) {
-                    UpSmallButton(title: "读取") { model.readLighting() }
-                    UpSmallButton(title: "写入") { model.writeLighting() }
-                    UpSmallButton(title: "默认") { model.resetLighting() }
-                    Spacer()
-                }
-                .padding(.top, 8)
-            }
-            Text(model.lightingLoaded
-                 ? "先读取再改；写入会把 P 档和行车灯一起下发。"
-                 : "点「读取」获取当前灯效。需要灯效固件 v13。")
-                .font(.system(size: 11))
-                .foregroundStyle(Up.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 10)
-        }
-    }
-
 
     // MARK: 固件页
 
