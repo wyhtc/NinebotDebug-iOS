@@ -147,7 +147,8 @@ jobs:
       # test 分支：出预发布包（不碰正式 Release、不碰 AltStore 源）
       # 每个版本都保留，发布说明写清固件基线、峰值功率与电流口径，避免别人选错
       - name: Publish test prerelease
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/test' || inputs.ref == 'test')
+        # 以「实际构建的分支」判定：显式传了 ref 就按 ref，否则按当前分支
+        if: "github.event_name != 'pull_request' && (inputs.ref == 'test' || (inputs.ref == '' && github.ref == 'refs/heads/test'))"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -235,7 +236,7 @@ jobs:
           echo "下载：https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$TEST_IPA"
 
       - name: Publish release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: "github.event_name != 'pull_request' && (inputs.ref == 'main' || (inputs.ref == '' && github.ref == 'refs/heads/main'))"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -259,7 +260,7 @@ jobs:
           fi
 
       - name: Refresh AltStore source
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: "github.event_name != 'pull_request' && (inputs.ref == 'main' || (inputs.ref == '' && github.ref == 'refs/heads/main'))"
         run: |
           set -euo pipefail
           SIZE=$(wc -c < "$IPA_NAME" | tr -d ' ')
