@@ -106,6 +106,16 @@ enum FirmwareCatalog {
         size: 404_728, label: "FZ330 显示解速 v4", thirdParty: false
     )
 
+    /// 测试分支专用（test）：v14 灯效底座 + 25 km/h 显示永久解锁（默认解锁、App 可关、重启恢复）
+    /// + 功率爆闪改为固定 5700W 基准（阈值 90% ≈ 5130W）+ 默认色紫 #992ABD / 黄 #FEFA41
+    /// + 默认阈值 90% 且默认开启。
+    static let lightingV5 = FirmwareAsset(
+        fileName: "DIS_v601_v4_Lighting_v14_unlock25_v5.bin",
+        sha256: "6282736f715bd5a2028e4f1e9a11b3ee30831a8a4e4483b4991d70c1ef0b51da",
+        plainSha256: "1f981ea69d4e37cbb04d43bed87e67357bd9b9c12418c168a57f7da095efe0af",
+        size: 392_968, label: "灯效+解锁+爆闪 v5（测试）", thirdParty: false
+    )
+
     /// 独立灯效固件 v14：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
     static let lightingFirmware = FirmwareAsset(
         fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_blueEncrypt.bin",

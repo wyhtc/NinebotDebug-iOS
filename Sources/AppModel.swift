@@ -1190,6 +1190,7 @@ enum WriteKind {
     case disRescue
     case nzmixBoost
     case lightingFirmware
+    case lightingV5
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
@@ -1204,6 +1205,7 @@ enum WriteKind {
         case .disRescue: return "DIS F2Z 救砖"
         case .nzmixBoost: return "NZMIX 加速爆闪"
         case .lightingFirmware: return "灯效固件 v14"
+        case .lightingV5: return "灯效解锁 v5（测试）"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
@@ -1249,6 +1251,16 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ3 30 的 TFT 彩蛋固件（上游 2.8.2）。"
             )
+        case .lightingV5:
+            let asset = FirmwareCatalog.lightingV5
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "v14 灯效底座 + 显示 25 km/h 永久解锁（默认解锁，App 可关，断电重启自动恢复解锁）\n"
+                    + "功率爆闪改为固定 5700W 基准（阈值 90% ≈ 5130W，断电后不再需要开氮气标定）\n"
+                    + "默认色：F5 爆闪紫 #992ABD、P 档呼吸黄 #FEFA41；默认阈值 90% 且默认开启\n\n"
+                    + "刷完先读一次爆闪页再改参数（或点一次恢复默认），否则会被 App 本地默认值覆盖。"
+            )
         case .lightingFirmware:
             let asset = FirmwareCatalog.lightingFirmware
             return Description(
@@ -1290,6 +1302,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
+        case .lightingV5:
+            return try FirmwareCatalog.load(FirmwareCatalog.lightingV5)
         case .lightingFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.lightingFirmware)
         case .nzmixBoost:

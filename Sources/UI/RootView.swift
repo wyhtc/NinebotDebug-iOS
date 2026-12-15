@@ -354,6 +354,15 @@ struct RootView: View {
                         writeLabel("写入灯效固件 v14", lightingStatusText(model), symbol: "lightbulb.led")
                     }
                     .disabled(!canWrite)
+
+                    Button {
+                        model.requestWrite(.lightingV5)
+                    } label: {
+                        writeLabel("写入灯效解锁 v5（测试）",
+                                   "25 解锁 + 固定 90% 基准 + 紫/黄",
+                                   symbol: "bolt.fill")
+                    }
+                    .disabled(!canWrite)
                 }
 
                 if model.profile == .f2z110 {
