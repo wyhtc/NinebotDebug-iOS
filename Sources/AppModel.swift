@@ -1151,31 +1151,55 @@ final class AppModel: ObservableObject {
 
     // MARK: - 应用内更新检查
 
-    /// 查询自己仓库的最新发行版，比较版本号；有新版就用「确认」弹窗提示去下载
+    /// 自己仓库（test 分支出的预发布包就在这里）
+    private static let updateRepo = "wyhtc/NinebotDebug-iOS"
+
+    /// 查询自己仓库最新的 test 预发布包（tag: test-v<版本>-b<build>）。
+    /// 版本号或 build 号更新就提示去下载——上游改了灯效固件、自动重出的新包也能被提示到。
+    /// 官方 Release 是原厂固件，不提示，避免把魔改版覆盖掉。
     func checkForUpdate(manual: Bool = false) {
-        let local = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
-        guard let url = URL(string: "https://api.github.com/repos/Jun28-CncU/NinebotDebug-iOS/releases/latest") else { return }
+        let localVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        let localBuild = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0") ?? 0
+        guard let url = URL(string: "https://api.github.com/repos/\(Self.updateRepo)/releases?per_page=20") else { return }
         Task {
             var request = URLRequest(url: url)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             request.timeoutInterval = 12
             do {
                 let (data, _) = try await URLSession.shared.data(for: request)
-                guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let tag = json["tag_name"] as? String else {
+                guard let list = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
                     if manual { alert = AlertState(title: "检查更新失败", message: "返回格式不对") }
                     return
                 }
-                let remote = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
-                if Self.versionNewer(remote, than: local) {
-                    // 同一版本只主动提示一次
+                guard let rel = list.first(where: { item in
+                          (item["prerelease"] as? Bool) == true
+                              && ((item["tag_name"] as? String) ?? "").hasPrefix("test-v")
+                      }),
+                      let tag = rel["tag_name"] as? String,
+                      let asset = (rel["assets"] as? [[String: Any]])?.first(where: {
+                          (($0["name"] as? String) ?? "").hasSuffix(".ipa")
+                      }),
+                      let download = asset["browser_download_url"] as? String else {
+                    if manual {
+                        alert = AlertState(title: "没有发现测试包", message: "自己的仓库里还没有 test 预发布包。")
+                    }
+                    return
+                }
+                let remoteVersion = Self.versionFromTestTag(tag)
+                let remoteBuild = Self.buildFromTestTag(tag)
+                let newer = Self.versionNewer(remoteVersion, than: localVersion)
+                    || (remoteVersion == localVersion && remoteBuild > localBuild)
+                if newer {
+                    // 同一个包只主动提示一次；tag 里带 build 号，出新包会再提示
                     let prompted = UserDefaults.standard.string(forKey: "ninebot.lastPromptedUpdate") ?? ""
-                    if manual || prompted != remote {
-                        UserDefaults.standard.set(remote, forKey: "ninebot.lastPromptedUpdate")
-                        presentUpdate(remote: remote, local: local)
+                    if manual || prompted != tag {
+                        UserDefaults.standard.set(tag, forKey: "ninebot.lastPromptedUpdate")
+                        presentUpdate(tag: tag, remoteVersion: remoteVersion, remoteBuild: remoteBuild,
+                                      localVersion: localVersion, localBuild: localBuild, download: download)
                     }
                 } else if manual {
-                    alert = AlertState(title: "已是最新版本", message: "当前 \(local)，没有更新。")
+                    alert = AlertState(title: "已是最新测试版",
+                                       message: "当前 \(localVersion) b\(localBuild)，没有更新的测试包。")
                 }
             } catch {
                 if manual { alert = AlertState(title: "检查更新失败", message: error.localizedDescription) }
@@ -1183,18 +1207,33 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func presentUpdate(remote: String, local: String) {
-        let download = "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/No.9.ipa"
+    /// test-v2.9.0.142-b14200002 -> 2.9.0.142
+    private static func versionFromTestTag(_ tag: String) -> String {
+        var s = tag
+        if s.hasPrefix("test-") { s.removeFirst(5) }
+        if s.hasPrefix("v") { s.removeFirst(1) }
+        if let r = s.range(of: "-b") { s = String(s[..<r.lowerBound]) }
+        return s
+    }
+
+    /// test-v2.9.0.142-b14200002 -> 14200002
+    private static func buildFromTestTag(_ tag: String) -> Int {
+        guard let r = tag.range(of: "-b") else { return 0 }
+        return Int(tag[r.upperBound...]) ?? 0
+    }
+
+    private func presentUpdate(tag: String, remoteVersion: String, remoteBuild: Int,
+                               localVersion: String, localBuild: Int, download: String) {
         confirm = ConfirmState(
-            title: "发现新版本 \(remote)",
-            message: "当前版本 \(local)。\n\n下载地址：\n\(download)",
+            title: "发现新测试版 \(remoteVersion) b\(remoteBuild)",
+            message: "当前 \(localVersion) b\(localBuild)，内含魔改灯效固件。\n\n下载地址：\n\(download)",
             confirmLabel: "去下载",
             destructive: false,
             onConfirm: {
                 if let u = URL(string: download) { UIApplication.shared.open(u) }
             }
         )
-        appendLog("[UPDATE] 发现新版本 \(remote)（当前 \(local)）")
+        appendLog("[UPDATE] 发现新测试版 \(tag)（当前 \(localVersion) b\(localBuild)）")
     }
 
     /// 2.9.0.141 这种 4 段版本号逐段比较

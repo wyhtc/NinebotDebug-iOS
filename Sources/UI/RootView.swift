@@ -1018,7 +1018,7 @@ struct RootView: View {
 
     private var aboutSection: some View {
         Section {
-            LabeledContent("版本", value: "2.9.0")
+            LabeledContent("版本", value: (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") + " b" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))
             Button {
                 model.checkForUpdate(manual: true)
             } label: {
