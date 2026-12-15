@@ -42,9 +42,12 @@ jobs:
 
       - name: Fetch upstream
         run: |
+          # checkout 只拉了 test，这里显式取回自己的 main，否则 rev-parse origin/main 取不到
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           git remote add upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git 2>/dev/null || \
             git remote set-url upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git
           git fetch --no-tags upstream main
+          echo "自己的 main = $(git rev-parse refs/remotes/origin/main)"
           echo "upstream/main = $(git rev-parse upstream/main)"
 
       # ---------- main：只快进到上游，不加任何本地提交 ----------
@@ -54,7 +57,7 @@ jobs:
           set -uo pipefail
           echo "changed=false" >> "$GITHUB_OUTPUT"
           UP=$(git rev-parse upstream/main)
-          CUR=$(git rev-parse origin/main)
+          CUR=$(git rev-parse refs/remotes/origin/main)
           if [ "$UP" = "$CUR" ]; then
             echo "main 已与上游一致（$CUR），无需同步"
             exit 0
