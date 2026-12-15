@@ -74,7 +74,7 @@ final class AppModel: ObservableObject {
     @Published var throttleBusy = false
     @Published var lighting: LightingProtocol.Settings = LightingProtocol.defaults
     @Published var lightingLoaded = false
-    /// nil = 尚未检测；true = F1 灯效协议可用（已刷 v13）；false = 未刷/被覆盖
+    /// nil = 尚未检测；true = F1 灯效协议可用（已刷 v14）；false = 未刷/被覆盖
     @Published var lightingFirmwareReady: Bool?
     @Published var pBreathe = (r: 255, g: 105, b: 180)
     @Published var powerSample: PowerDiagnostic.Sample?
@@ -524,7 +524,7 @@ final class AppModel: ObservableObject {
                 status = "固件写入完成"
                 appendLog("===== 写入完成 =====")
                 // F7 只存在仪表 RAM，刷写重启后会自动回到「已关闭」；
-                // 实测刷完 v13 后速度又会卡在 25，所以无论刷之前是什么状态，
+                // 实测刷完 v14 后速度又会卡在 25，所以无论刷之前是什么状态，
                 // 刷完重连后都主动补发一次 F7 开启（不支持 F7 的固件会静默失败）。
                 pendingDisplayCapRestore = true
                 displayCapEnabled = nil
@@ -733,7 +733,7 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             let ok = await self.client.probeLightingFirmware()
             await MainActor.run { self.lightingFirmwareReady = ok }
-            self.appendLog(ok ? "[EBS] 灯效协议可用（DIS v13）" : "[EBS] 未检测到灯效固件 v13")
+            self.appendLog(ok ? "[EBS] 灯效协议可用（DIS v14）" : "[EBS] 未检测到灯效固件 v14")
             self.restoreDisplayCapIfNeeded()
         }
     }
@@ -1188,6 +1188,7 @@ enum WriteKind {
     case disStock
     case disSpeed
     case disRescue
+    case nzmixBoost
     case lightingFirmware
     case mz3SpeedToggleFirmware
     case mz3TftEgg
@@ -1201,7 +1202,8 @@ enum WriteKind {
         case .disStock: return "DIS 原厂"
         case .disSpeed: return "DIS 显示解锁"
         case .disRescue: return "DIS F2Z 救砖"
-        case .lightingFirmware: return "灯效固件 v13"
+        case .nzmixBoost: return "NZMIX 加速爆闪"
+        case .lightingFirmware: return "灯效固件 v14"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
@@ -1253,6 +1255,12 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n仅适用于 MZMIX2024 的 DIS v601。写入后 DIS 才支持 F2/F3 的灯光设置命令。"
             )
+        case .nzmixBoost:
+            let asset = FirmwareCatalog.nzmixBoost
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n第三方固件（无糖红茶提供）。仅适用于 NZMIX，写入前请确认车型。"
+            )
         case .disRescue:
             let asset = FirmwareCatalog.rescue(for: profile) ?? FirmwareCatalog.f2zRescue
             return Description(
@@ -1284,6 +1292,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.lightingFirmware)
+        case .nzmixBoost:
+            return try FirmwareCatalog.load(FirmwareCatalog.nzmixBoost)
         case .disRescue:
             guard let asset = FirmwareCatalog.rescue(for: profile) else {
                 throw BLEError.message("当前型号没有救砖固件")

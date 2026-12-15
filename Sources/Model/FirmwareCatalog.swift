@@ -44,8 +44,7 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         self == .mmax2 || self == .mzmix25 || self == .nzmix || self == .f90m
     }
 
-    /// F90M 只有解速固件，没有原厂包
-    var hasStock: Bool { self != .f90m }
+    var hasStock: Bool { true }
     /// MMax110 MK2 上游只提供原厂恢复包，没有单独的解速固件
     var hasSpeed: Bool { self != .mmax110mk2 }
 }
@@ -107,12 +106,12 @@ enum FirmwareCatalog {
         size: 404_728, label: "FZ330 显示解速 v4", thirdParty: false
     )
 
-    /// 独立灯效固件 v13：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
+    /// 独立灯效固件 v14：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
     static let lightingFirmware = FirmwareAsset(
-        fileName: "DIS_v601_v4_Lighting_BLE_v13_SingleColorFix_blueEncrypt.bin",
-        sha256: "58ff2b11bd4efca6be15529f1f828cbf10e952f47a1343f65156444c5ab32dbb",
-        plainSha256: "d074cb3192c1d98aea45c4d182c9c1fb7dce80088afa53cadecc75d80f6010e5",
-        size: 392968, label: "灯效固件 v13（DIS v601）", thirdParty: false
+        fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_blueEncrypt.bin",
+        sha256: "17aa57aea3f6c1460d5287d249ea969ec3fc9bc8e2cbdb861e5659959077669a",
+        plainSha256: "d62ea68701a012125b6f03f5edaeef170e57e79bd8ccb4d0f8e75f983c165432",
+        size: 392968, label: "灯效固件 v14（DIS v601）", thirdParty: false
     )
 
     // MARK: 2.8.7 新增
@@ -151,13 +150,19 @@ enum FirmwareCatalog {
 
     // MARK: 2.8.4 新增（第三方上传）
 
-    /// 原厂 v3.18：过不了本机 TEA 解密校验（上游 README 明确说明），原样透传
     static let nzmixStock = FirmwareAsset(
-        fileName: "NZMIX_DIS_v318_stock.bin",
-        sha256: "1e38af0528ecd3727ba160701afa93f089bee0ffbb3f7b97a86c382d15760cd5",
-        plainSha256: "",
-        size: 102_408, label: "NZMIX 原厂 v3.18（原样透传）", thirdParty: true,
-        passthrough: true
+        fileName: "NZMIX_DIS_v314_stock.bin",
+        sha256: "3ac421aebd2fadc6026a8daa559b51108f7b76c91d9940c55c7da5866c98d380",
+        plainSha256: "ee60df47c1985ae3d30fab42881c43b378d1c4472060e0b5db9b44b0ff2f3b44",
+        size: 102408, label: "NZMIX 原厂 V1.3.14", thirdParty: true
+    )
+
+    /// 第三方「待机粉色呼吸加速爆闪」固件（无糖红茶提供）
+    static let nzmixBoost = FirmwareAsset(
+        fileName: "NZMIX_DIS_StandbyPinkBreathingBoost.bin",
+        sha256: "7287da3945068174fffd3726e9ca8cf05af7c2dac1401d26117a123197cb0206",
+        plainSha256: "a7c25002e0d11a50dd13ae996eac63e354a6c71dd0be8eea9857dc48bdc9c752",
+        size: 102408, label: "NZMIX 待机粉色呼吸加速爆闪", thirdParty: true
     )
 
     static let nzmixDisplay = FirmwareAsset(
@@ -167,7 +172,15 @@ enum FirmwareCatalog {
         size: 102_408, label: "NZMIX 显示 v3.14（第三方）", thirdParty: true
     )
 
-    /// F90M / 老款 FZMix：只有解速固件，没有原厂包
+    /// F90M / 老款 FZMix 原厂（2.8.10 新增）
+    static let f90mStock = FirmwareAsset(
+        fileName: "F90M_DIS_v2_5_11_stock.bin",
+        sha256: "f81b55eac73154d1d172dd04fd499adad5d2af99d95bb5639476117db5721e17",
+        plainSha256: "197f56f701a15fd242031e18b0c829b640e6e97f484a795bcb25d4d8fe6cf667",
+        size: 103688, label: "F90M 原厂 v2.5.11", thirdParty: true
+    )
+
+    /// F90M / 老款 FZMix：解速固件
     static let f90mSpeed = FirmwareAsset(
         fileName: "F90M_DIS_v2_5_11_speed.bin",
         sha256: "a55c25797249abb41282b1095c1d096d46562d8d8e8e663c3e4d99c56ea9a12c",
@@ -329,7 +342,7 @@ enum FirmwareCatalog {
         case .mmax110mk2: return mmax110Mk2Stock
         case .mzmax2025: return mzmix25Stock
         case .nzmix: return nzmixStock
-        case .f90m: return f90mSpeed
+        case .f90m: return f90mStock
         case .mmax2: return mmax2Stock
         case .mzmix25: return mzmix25Stock
         case .f2z110: return f2zStock
@@ -382,6 +395,7 @@ enum FirmwareCatalog {
             profile.hasSpeed ? speed(for: profile) : nil,
             rescue(for: profile),
             tft(for: profile),
+            profile == .nzmix ? nzmixBoost : nil,
         ]
         for asset in candidates.compactMap({ $0 }) {
             if seen.insert(asset.fileName).inserted { result.append(asset) }
