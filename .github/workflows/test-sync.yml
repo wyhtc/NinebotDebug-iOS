@@ -12,7 +12,7 @@ on:
 
 permissions:
   contents: write
-  issues: write
+  actions: write
 
 concurrency:
   group: sync-test
@@ -109,13 +109,13 @@ jobs:
           echo "::error::推送 test 失败"
           exit 1
 
-  build:
-    name: Build IPA (test branch)
-    needs: sync-test
-    # 有合并或固件重生成才出包；纯无变化时省一次 macOS 运行
-    if: needs.sync-test.outputs.merged == 'true' || needs.sync-test.outputs.changed == 'true'
-    uses: ./.github/workflows/ios.yml
-    with:
-      ref: test
-    permissions:
-      contents: write
+      # GITHUB_TOKEN 推的提交不会自动触发 push 构建，显式派发；
+      # 必须派发到 test 分支，这样跑的是 test 版 ios.yml（走 prerelease，不发正式 Release）
+      - name: Trigger build on test
+        if: steps.merge.outputs.merged == 'true' || steps.patch.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          gh workflow run ios.yml --ref test --repo "$GITHUB_REPOSITORY"
+          echo "已派发 test 构建"
