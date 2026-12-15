@@ -1,13 +1,16 @@
-name: Sync test & auto-patch lighting firmware
+name: Sync upstream (main + test) & auto-patch lighting
 
-# test 分支专用：跟随上游 main，若上游灯效固件有更新，自动魔改出新版 v5 并推回 test。
-# - main 分支仍由 sync-fork.yml 保持与上游一致，不做任何魔改
-# - 本工作流只动 test；推送后会触发 ios.yml 构建（test 分支走 prerelease）
+# 说明
+# - GitHub 只运行「默认分支」上的 schedule 工作流，故本仓库默认分支已切到 test，
+#   所有定时逻辑集中在这里（main 上不放任何自建文件，保持与上游逐字节一致）。
+# - main：仅快进同步到上游 Jun28-CncU/NinebotDebug-iOS，不产生本地提交，
+#   main 的 SHA 始终等于上游 → 内容不变。
+# - test：合并上游后自动跑 scripts/patch_lighting.py 魔改灯效固件，
+#   有变化才提交，然后派发 test 构建（走 prerelease，不动正式 Release）。
 
 on:
   schedule:
-    # 每 15 分钟，错开 main 的 :03/:18/:33/:48
-    - cron: '9,24,39,54 * * * *'
+    - cron: '9,24,39,54 * * * *' # 每 15 分钟
   workflow_dispatch:
 
 permissions:
@@ -15,16 +18,17 @@ permissions:
   actions: write
 
 concurrency:
-  group: sync-test
+  group: sync-upstream
   cancel-in-progress: false
 
 jobs:
-  sync-test:
-    name: Sync upstream → test, re-patch lighting firmware
+  sync:
+    name: Sync main, merge test, re-patch firmware
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.patch.outputs.changed }}
-      merged: ${{ steps.merge.outputs.merged }}
+      main_changed: ${{ steps.main.outputs.changed }}
+      test_changed: ${{ steps.merge.outputs.merged }}
+      patched: ${{ steps.patch.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,14 +39,35 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config merge.ours.driver true
 
       - name: Fetch upstream
         run: |
           git remote add upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git 2>/dev/null || \
             git remote set-url upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git
           git fetch --no-tags upstream main
+          echo "upstream/main = $(git rev-parse upstream/main)"
 
+      # ---------- main：只快进到上游，不加任何本地提交 ----------
+      - name: Fast-forward main to upstream
+        id: main
+        run: |
+          set -uo pipefail
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          UP=$(git rev-parse upstream/main)
+          CUR=$(git rev-parse origin/main)
+          if [ "$UP" = "$CUR" ]; then
+            echo "main 已与上游一致（$CUR），无需同步"
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor "$CUR" "$UP"; then
+            echo "::error::上游 main 被改写（非快进），需人工确认"
+            exit 1
+          fi
+          git push origin "$UP:refs/heads/main"
+          echo "main 已快进 $CUR -> $UP（与上游同一 SHA）"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # ---------- test：合并上游 + 魔改灯效固件 ----------
       - name: Merge upstream into test
         id: merge
         run: |
@@ -50,20 +75,16 @@ jobs:
           echo "merged=false" >> "$GITHUB_OUTPUT"
           BEHIND=$(git rev-list --count HEAD..upstream/main)
           echo "test 落后上游 $BEHIND 个提交"
-          if [ "$BEHIND" -eq 0 ]; then
-            exit 0
-          fi
+          [ "$BEHIND" -eq 0 ] && exit 0
           OLDHEAD=$(git rev-parse HEAD)
           if git merge --no-commit --no-ff -X ours -q upstream/main 2>/dev/null; then
-            # CI/元数据文件保持 test 自己的版本，不让上游覆盖
-            git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/sync-fork.yml \
-              .github/workflows/test-sync.yml .github/workflows/build-health-check.yml \
+            git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/test-sync.yml \
+              .github/workflows/sync-fork.yml .github/workflows/build-health-check.yml \
               .gitattributes altstore/source.json scripts/patch_lighting.py 2>/dev/null || true
             git add -A
             git commit -q --allow-empty -m "test: 合并上游 Jun28-CncU/NinebotDebug-iOS"
             echo "merged=true" >> "$GITHUB_OUTPUT"
           else
-            PATHS=$(git diff --name-only --diff-filter=U | head -10 || true)
             git merge --abort 2>/dev/null || true
             echo "::error::上游合并进 test 冲突，需人工处理"
             exit 1
@@ -77,45 +98,47 @@ jobs:
           SRC="Resources/Firmware/DIS_v601_v4_Lighting_BLE_v14_Settings_blueEncrypt.fw"
           OUT="Resources/Firmware/DIS_v601_v4_Lighting_v14_unlock25_v5.fw"
           if [ ! -f "$SRC" ]; then
-            echo "::error::上游灯效固件 $SRC 不存在，可能改名了，需人工适配"
+            echo "::error::上游灯效固件 $SRC 不存在（可能改名/改版本），需人工适配脚本锚点"
             exit 1
           fi
           echo "上游灯效固件 SHA-256: $(sha256sum "$SRC" | cut -d' ' -f1)"
           if ! python3 scripts/patch_lighting.py --in "$SRC" --out "$OUT" \
                 --bin-out /tmp/patched.bin --tea /tmp/tea_encrypt \
                 --update-catalog Sources/Model/FirmwareCatalog.swift; then
-            echo "::error::自动魔改失败（上游灯效固件结构变化），test 分支未更新"
+            echo "::error::自动魔改失败（上游灯效固件结构变化），test 未更新"
             exit 1
           fi
           if git diff --quiet -- "$OUT" Sources/Model/FirmwareCatalog.swift; then
-            echo "固件内容无变化，无需提交"
+            echo "魔改结果与原内容一致，无需提交"
             exit 0
           fi
           git add "$OUT" Sources/Model/FirmwareCatalog.swift
           git commit -q -m "test: 上游灯效固件更新，自动魔改 v5（$(sha256sum "$OUT" | cut -c1-12)）"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Push to test
+      - name: Push test
         if: steps.merge.outputs.merged == 'true' || steps.patch.outputs.changed == 'true'
         run: |
           set -uo pipefail
           for i in 1 2 3; do
-            if git push origin HEAD:test; then echo "已推送 test"; exit 0; fi
+            git push origin HEAD:test && { echo "test 已推送"; exit 0; }
             echo "push 被拒，第 $i 次重试"
             git fetch -q origin test || true
             git rebase -q origin/test || { git rebase --abort 2>/dev/null || true; break; }
-            sleep 3
           done
           echo "::error::推送 test 失败"
           exit 1
 
-      # GITHUB_TOKEN 推的提交不会自动触发 push 构建，显式派发；
-      # 必须派发到 test 分支，这样跑的是 test 版 ios.yml（走 prerelease，不发正式 Release）
-      - name: Trigger build on test
+      # GITHUB_TOKEN 推送不会自动触发构建，显式派发；
+      # test 跑 test 版 ios.yml（prerelease），main 跑 main 版（正式 Release）
+      - name: Trigger build (test)
         if: steps.merge.outputs.merged == 'true' || steps.patch.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -uo pipefail
-          gh workflow run ios.yml --ref test --repo "$GITHUB_REPOSITORY"
-          echo "已派发 test 构建"
+        run: gh workflow run ios.yml --ref test --repo "$GITHUB_REPOSITORY"
+
+      - name: Trigger build (main)
+        if: steps.main.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run ios.yml --ref main --repo "$GITHUB_REPOSITORY"
