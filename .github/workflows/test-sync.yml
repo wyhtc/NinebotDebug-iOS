@@ -81,6 +81,8 @@ jobs:
             git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/test-sync.yml \
               .github/workflows/sync-fork.yml .github/workflows/build-health-check.yml \
               .gitattributes altstore/source.json scripts/patch_lighting.py 2>/dev/null || true
+            # 上游自带的 watch 工作流会每天在我们 fork 上开 issue，去掉
+            git rm -q -f --ignore-unmatch .github/workflows/upstream.yml 2>/dev/null || true
             git add -A
             git commit -q --allow-empty -m "test: 合并上游 Jun28-CncU/NinebotDebug-iOS"
             echo "merged=true" >> "$GITHUB_OUTPUT"
