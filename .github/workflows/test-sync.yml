@@ -89,8 +89,10 @@ jobs:
           }
           # 这些文件永远用 test 的版本，不让上游覆盖
           git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/test-sync.yml \
-            .github/workflows/sync-fork.yml .github/workflows/build-health-check.yml \
+            .github/workflows/build-health-check.yml \
             .gitattributes scripts/patch_lighting.py 2>/dev/null || true
+          # 旧的 sync-fork 会往 main 上写合并提交，破坏"main 恒等于上游 SHA"，去掉
+          git rm -q -f --ignore-unmatch .github/workflows/sync-fork.yml 2>/dev/null || true
           # 版本号来源：让 AltStore 源跟随上游（构建时按它解析版本，保证标签与内容一致）
           git checkout upstream/main -- altstore/source.json 2>/dev/null || true
           # 上游自带的 watch 工作流会每天在我们 fork 上开 issue，去掉
@@ -153,6 +155,15 @@ jobs:
           done
           echo "::error::推送 test 失败"
           exit 1
+
+      # main 变了就顺手出正式包（GITHUB_TOKEN 推送不会自动触发 push 构建，所以要显式派发）
+      - name: Trigger build (main)
+        if: steps.main.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run ios.yml --ref main --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning::main 构建派发失败，test 包不受影响"
 
   build:
     name: Build IPA (test)
