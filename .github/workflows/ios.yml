@@ -31,21 +31,27 @@ jobs:
       - name: Preflight (firmware hashes + catalog)
         run: sh scripts/preflight.sh
 
-      - name: Resolve version from upstream release
+      - name: Resolve version from repo state
         id: ver
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # 以上游 Jun28-CncU/NinebotDebug-iOS 最新 Release 的 tag 为准，保持版本号一致
-          UP_TAG=$(gh api repos/Jun28-CncU/NinebotDebug-iOS/releases/latest --jq .tag_name 2>/dev/null || true)
-          if [ -n "${UP_TAG:-}" ]; then
-            V="${UP_TAG#v}"
-            echo "取上游最新 Release：$UP_TAG → 版本 $V"
+          # 优先用「本分支里已经合并进来的上游版本」：合并上游时会同步 altstore/source.json，
+          # 所以版本号与实际代码一致，不会虚高到还没合进来的版本。
+          V=$(python3 -c "import json;d=json.load(open('altstore/source.json'));print(d['apps'][0]['versions'][0]['version'])" 2>/dev/null || true)
+          if [ -n "${V:-}" ]; then
+            echo "取仓库内 AltStore 源版本：$V"
           else
-            V=$(grep -oE 'MARKETING_VERSION: "[0-9.]+"' project.yml | head -1 | grep -oE '[0-9.]+' || echo 2.8.0)
-            echo "上游暂无 Release，回退 project.yml 版本：$V"
+            UP_TAG=$(gh api repos/Jun28-CncU/NinebotDebug-iOS/releases/latest --jq .tag_name 2>/dev/null || true)
+            if [ -n "${UP_TAG:-}" ]; then
+              V="${UP_TAG#v}"
+              echo "回退上游最新 Release：$UP_TAG → 版本 $V"
+            else
+              V=$(grep -oE 'MARKETING_VERSION: "[0-9.]+"' project.yml | head -1 | grep -oE '[0-9.]+' || echo 2.8.0)
+              echo "上游暂无 Release，回退 project.yml 版本：$V"
+            fi
           fi
 
           # 每个版本号只对应一条 Release：同一上游版本重复构建时就地更新该 Release（覆盖 IPA）

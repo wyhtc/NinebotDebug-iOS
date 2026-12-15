@@ -35,7 +35,7 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .fz3_110: return "Fz3 110 DIS v14.1.11"
         case .mmax110mk2: return "MMax110 MK2 原厂恢复"
         case .mzmax2025: return "MZMAX2025 候选"
-        case .nzmix: return "NZMIX 第三方 v3.14 / v3.18"
+        case .nzmix: return "NZMIX V1.3.14"
         case .f90m: return "F90M 解速 v2.5.11"
         }
     }
@@ -172,14 +172,14 @@ enum FirmwareCatalog {
         fileName: "NZMIX_DIS_ThirdParty_PurpleStrobe.bin",
         sha256: "6066979f355701cf663248c2269c828cb62013d2e1369154fe588c48b19c8747",
         plainSha256: "6bfe5dcad2229a80b14159939e8dcdef51fa229c2e15ca7fdd6d604913dea7db",
-        size: 102408, label: "NZMIX 加速紫色爆闪解25", thirdParty: true
+        size: 102408, label: "NZMIX 加速紫色爆闪解25（第三方用户上传）", thirdParty: true
     )
 
     static let nzmixDisplay = FirmwareAsset(
         fileName: "NZMIX_DIS_v314_displayv4.bin",
         sha256: "d074a84e0ce663bb2f620964222ac7c4d69b177df6d53a136374b70f42503d67",
         plainSha256: "9fcc92dbf17f647a59ad0ef94f72695950831e8bee81d01b11025caf1effc063",
-        size: 102_408, label: "NZMIX 显示 v3.14（第三方）", thirdParty: true
+        size: 102_408, label: "NZMIX 显示解锁 v3.14（第三方用户上传）", thirdParty: true
     )
 
     /// F90M / 老款 FZMix 原厂（2.8.10 新增）
@@ -187,7 +187,7 @@ enum FirmwareCatalog {
         fileName: "F90M_DIS_v2_5_11_stock.bin",
         sha256: "f81b55eac73154d1d172dd04fd499adad5d2af99d95bb5639476117db5721e17",
         plainSha256: "197f56f701a15fd242031e18b0c829b640e6e97f484a795bcb25d4d8fe6cf667",
-        size: 103688, label: "F90M 原厂 v2.5.11", thirdParty: true
+        size: 103688, label: "F90M 原厂 v2.5.11", thirdParty: false
     )
 
     /// F90M / 老款 FZMix：解速固件
@@ -195,7 +195,7 @@ enum FirmwareCatalog {
         fileName: "F90M_DIS_v2_5_11_speed.bin",
         sha256: "a55c25797249abb41282b1095c1d096d46562d8d8e8e663c3e4d99c56ea9a12c",
         plainSha256: "984ff4793011bc3033bc46e4097adf4b61338697dd3dbf376ac476c1743e683c",
-        size: 103_688, label: "F90M 解速 v2.5.11（第三方）", thirdParty: true
+        size: 103_688, label: "F90M 解速 v2.5.11（第三方用户上传）", thirdParty: true
     )
 
     // MARK: 2.8.2 新增
@@ -240,7 +240,7 @@ enum FirmwareCatalog {
         fileName: "MZMAX2025_DIS_candidate.bin",
         sha256: "1193810dc6e84fab9ebcdbff7bb91c771389c7f80ccad8a0d03e89953274480b",
         plainSha256: "bc0aba8c5ac95298f8a19a9a6e8260a5809fc19df367591b0bfee8c60cbbee89",
-        size: 412_736, label: "MZMAX2025 候选固件（未测试）", thirdParty: false
+        size: 412_736, label: "MZMAX2025 候选固件（未测试 · 第三方用户上传）", thirdParty: true
     )
 
     // MARK: 其它车型
@@ -256,7 +256,7 @@ enum FirmwareCatalog {
         fileName: "MZ3_30_speed.bin",
         sha256: "120cae28f60ea52fcf0f595800867916f84127822aebfc741eb09438649a6d24",
         plainSha256: "6175875c531330c77e03b80310c748a0a9d931c76df88285eafd40d242cba039",
-        size: 418_104, label: "MZ3 30 解速（第三方上传）", thirdParty: true
+        size: 418_104, label: "MZ3 30 解速（第三方用户上传）", thirdParty: true
     )
 
     static let mmax2Stock = FirmwareAsset(
@@ -270,7 +270,7 @@ enum FirmwareCatalog {
         fileName: "MMAX2_110P_speed.bin",
         sha256: "0e463517e5e06d547525681e459807b21bc81496dd5c38d7d322e5e330a82641",
         plainSha256: "84ee37bf133a4cafb62bc39e67e86d1d74e47c42fc4d21b9dc3e1e52c62f0cf4",
-        size: 431_312, label: "Mmax2 110P 解速（第三方上传）", thirdParty: true
+        size: 431_312, label: "Mmax2 110P 解速（第三方用户上传）", thirdParty: true
     )
 
     static let mzmix25Stock = FirmwareAsset(
@@ -284,7 +284,7 @@ enum FirmwareCatalog {
         fileName: "MZMIX25_speed.bin",
         sha256: "c0023c8fbddc0ad9cc258203511becc8228633adf437f8a322c0b1369bc519bc",
         plainSha256: "8555903bba8b23ad061a00b61dc2ebc7bf8b3dfce612384301e90dc0df54ff57",
-        size: 412_736, label: "MZ MIX 25 解速（第三方上传）", thirdParty: true
+        size: 412_736, label: "MZ MIX 25 解速（第三方用户上传）", thirdParty: true
     )
 
     // MARK: F2z 110 MAX（上游 2.7.0 / 2.7.1 新增）

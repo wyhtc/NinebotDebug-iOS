@@ -23,139 +23,11 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "2.9.0.141",
-          "buildVersion": "14100128",
+          "version": "2.9.0.145",
+          "buildVersion": "145",
           "date": "2026-12-15",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.9.0.141/NinebotDebug-2.9.0.141-unsigned.ipa",
-          "size": 19123468,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.8.140",
-          "buildVersion": "14000038",
-          "date": "2026-12-15",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.8.140/NinebotDebug-2.8.8.140-unsigned.ipa",
-          "size": 18996908,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.8.135",
-          "buildVersion": "13500066",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.8.135/NinebotDebug-2.8.8.135-unsigned.ipa",
-          "size": 20115930,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.8.134",
-          "buildVersion": "13400023",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.8.134/NinebotDebug-2.8.8.134-unsigned.ipa",
-          "size": 20115383,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.8.133",
-          "buildVersion": "13300060",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.8.133/NinebotDebug-2.8.8.133-unsigned.ipa",
-          "size": 20115176,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.8.131",
-          "buildVersion": "13100059",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.8.131/NinebotDebug-2.8.8.131-unsigned.ipa",
-          "size": 20068602,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.8.122",
-          "buildVersion": "12200053",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.8.122/NinebotDebug-2.8.8.122-unsigned.ipa",
-          "size": 19917345,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.7.119",
-          "buildVersion": "11900052",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.7.119/NinebotDebug-2.8.7.119-unsigned.ipa",
-          "size": 19916260,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.7.115",
-          "buildVersion": "11500048",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.7.115/NinebotDebug-2.8.7.115-unsigned.ipa",
-          "size": 19915243,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.7.105",
-          "buildVersion": "10500021",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.7.105/NinebotDebug-2.8.7.105-unsigned.ipa",
-          "size": 19914962,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.7.104",
-          "buildVersion": "10400028",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.7.104/NinebotDebug-2.8.7.104-unsigned.ipa",
-          "size": 19914964,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.7.103",
-          "buildVersion": "10300027",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.7.103/NinebotDebug-2.8.7.103-unsigned.ipa",
-          "size": 19914964,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.5.101",
-          "buildVersion": "10100013",
-          "date": "2026-12-14",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.5.101/NinebotDebug-2.8.5.101-unsigned.ipa",
-          "size": 19646733,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.5.98",
-          "buildVersion": "9800011",
-          "date": "2026-12-13",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.5.98/NinebotDebug-2.8.5.98-unsigned.ipa",
-          "size": 19648741,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.4.87",
-          "buildVersion": "8700009",
-          "date": "2026-12-12",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.4.87/NinebotDebug-2.8.4.87-unsigned.ipa",
-          "size": 17969939,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.4.77",
-          "buildVersion": "7700008",
-          "date": "2026-12-12",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.4.77/NinebotDebug-2.8.4.77-unsigned.ipa",
-          "size": 17752815,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "2.8.2.74",
-          "buildVersion": "7400018",
-          "date": "2026-12-11",
-          "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.8.2.74/NinebotDebug-2.8.2.74-unsigned.ipa",
-          "size": 17495640,
+          "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/No.9.ipa",
+          "size": 19123283,
           "minOSVersion": "16.0"
         }
       ],
@@ -165,13 +37,13 @@
           "NSBluetoothAlwaysUsageDescription": "需要蓝牙来扫描并连接九号电动车仪表。"
         }
       },
-      "version": "2.9.0.141",
+      "version": "2.9.0.145",
       "versionDate": "2026-12-15",
       "versionDescription": "首次发布：协议自检闸门、直连上次设备、新图标。",
-      "downloadURL": "https://github.com/wyhtc/NinebotDebug-iOS/releases/download/v2.9.0.141/NinebotDebug-2.9.0.141-unsigned.ipa",
-      "size": 19123468,
+      "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/No.9.ipa",
+      "size": 19123283,
       "minOSVersion": "16.0",
-      "buildVersion": "14100128"
+      "buildVersion": "145"
     }
   ],
   "news": []

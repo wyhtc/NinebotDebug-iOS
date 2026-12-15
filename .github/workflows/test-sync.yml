@@ -90,7 +90,9 @@ jobs:
           # 这些文件永远用 test 的版本，不让上游覆盖
           git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/test-sync.yml \
             .github/workflows/sync-fork.yml .github/workflows/build-health-check.yml \
-            .gitattributes altstore/source.json scripts/patch_lighting.py 2>/dev/null || true
+            .gitattributes scripts/patch_lighting.py 2>/dev/null || true
+          # 版本号来源：让 AltStore 源跟随上游（构建时按它解析版本，保证标签与内容一致）
+          git checkout upstream/main -- altstore/source.json 2>/dev/null || true
           # 上游自带的 watch 工作流会每天在我们 fork 上开 issue，去掉
           git rm -q -f --ignore-unmatch .github/workflows/upstream.yml 2>/dev/null || true
           echo "$UP" > .test-upstream-sha

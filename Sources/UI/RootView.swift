@@ -345,7 +345,7 @@ struct RootView: View {
                     model.requestWrite(.disSpeed)
                 } label: {
                     writeLabel("写入显示解锁",
-                               model.profile.isThirdPartySpeed ? "第三方上传固件" : "只改显示限速",
+                               model.profile.isThirdPartySpeed ? "第三方用户上传" : "只改显示限速",
                                symbol: "speedometer")
                 }
                 .disabled(!canWrite)
@@ -434,7 +434,7 @@ struct RootView: View {
         } footer: {
             if model.authenticated {
                 if (model.profile == .nzmix || model.profile == .f90m) {
-                    Text("该方案为第三方上传固件，容器格式与板型兼容性未经作者验证，写入前请自行确认。")
+                    Text("该方案为第三方用户上传固件，容器格式与板型兼容性未经作者验证，写入前请自行确认。")
                 } else {
                     Text(model.selfTestOK == true
                          ? "内置固件已按上游 SHA-256 校验；写入前两次确认，过程中保持 App 在前台。"
