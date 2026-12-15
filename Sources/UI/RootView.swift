@@ -678,7 +678,7 @@ struct RootView: View {
                 }
                 .buttonStyle(.borderless)
                 .disabled(!model.authenticated)
-                Text("仅改内存，仪表重启后恢复关闭。")
+                Text("刷了带解锁的灯效固件：重启仪表自动恢复开启，点「关闭」只在本次上电有效。\n原厂固件：仅改内存，重启后恢复关闭。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

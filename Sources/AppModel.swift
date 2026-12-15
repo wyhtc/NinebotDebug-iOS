@@ -490,6 +490,7 @@ final class AppModel: ObservableObject {
             do {
                 // 刷写会重启仪表，RAM 里的 F7 状态会清零。
                 // 写入前先悄悄读一次当前 F7，若为开启则记下来，重连后自动恢复。
+                // 注：刷的是带解锁的灯效固件时，固件开机即自动恢复开启，这里再写一次只是幂等兜底。
                 if displayCapEnabled == nil, authenticated {
                     displayCapEnabled = try? await client.readDisplayCap()
                 }
@@ -523,7 +524,8 @@ final class AppModel: ObservableObject {
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 status = "固件写入完成"
                 appendLog("===== 写入完成 =====")
-                // F7 只存在仪表 RAM，刷写重启后会自动回到「已关闭」；
+                // 原厂固件里 F7 只存在仪表 RAM，刷写重启后会自动回到「已关闭」；
+                // 刷带解锁的灯效固件时固件会自己恢复，这里补发一次 F7 开启仍然安全（幂等），
                 // 实测刷完 v14 后速度又会卡在 25，所以无论刷之前是什么状态，
                 // 刷完重连后都主动补发一次 F7 开启（不支持 F7 的固件会静默失败）。
                 pendingDisplayCapRestore = true
