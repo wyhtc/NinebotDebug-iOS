@@ -381,7 +381,7 @@ struct RootView: View {
                     Button {
                         model.requestWrite(.nzmixBoost)
                     } label: {
-                        writeLabel("写入 NZMIX 加速爆闪固件", "待机粉色呼吸加速爆闪 · 无糖红茶提供", symbol: "bolt.fill")
+                        writeLabel("写入 NZMIX 加速爆闪固件", "加速紫色爆闪解25 · 第三方用户上传", symbol: "bolt.fill")
                     }
                     .disabled(!canWrite)
                 }

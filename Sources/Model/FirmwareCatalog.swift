@@ -167,12 +167,12 @@ enum FirmwareCatalog {
         size: 102408, label: "NZMIX 原厂 V1.3.14", thirdParty: true
     )
 
-    /// 第三方「待机粉色呼吸加速爆闪」固件（无糖红茶提供）
+    /// 第三方「加速紫色爆闪解25」固件
     static let nzmixBoost = FirmwareAsset(
-        fileName: "NZMIX_DIS_StandbyPinkBreathingBoost.bin",
-        sha256: "7287da3945068174fffd3726e9ca8cf05af7c2dac1401d26117a123197cb0206",
-        plainSha256: "a7c25002e0d11a50dd13ae996eac63e354a6c71dd0be8eea9857dc48bdc9c752",
-        size: 102408, label: "NZMIX 待机粉色呼吸加速爆闪", thirdParty: true
+        fileName: "NZMIX_DIS_ThirdParty_PurpleStrobe.bin",
+        sha256: "6066979f355701cf663248c2269c828cb62013d2e1369154fe588c48b19c8747",
+        plainSha256: "6bfe5dcad2229a80b14159939e8dcdef51fa229c2e15ca7fdd6d604913dea7db",
+        size: 102408, label: "NZMIX 加速紫色爆闪解25", thirdParty: true
     )
 
     static let nzmixDisplay = FirmwareAsset(

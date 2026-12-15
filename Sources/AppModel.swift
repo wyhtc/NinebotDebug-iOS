@@ -1373,7 +1373,7 @@ enum WriteKind {
             let asset = FirmwareCatalog.nzmixBoost
             return Description(
                 title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n第三方固件（无糖红茶提供）。仅适用于 NZMIX，写入前请确认车型。"
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n第三方用户上传固件。仅适用于 NZMIX，写入前请确认车型。"
             )
         case .disRescue:
             let asset = FirmwareCatalog.rescue(for: profile) ?? FirmwareCatalog.f2zRescue
