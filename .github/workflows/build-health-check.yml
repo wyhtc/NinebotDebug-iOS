@@ -2,7 +2,7 @@ name: Build health check
 
 # 定时检查「最近一次已结束的 iOS 构建」与「最近一次同步流程」：
 #   构建失败 → 开 issue；同步失败（冲突/push 被拒）→ 开 issue；恢复后自动关闭。
-#   另外兜底：发现 main 落后上游 → 主动触发一次同步（防止 GitHub 跳过定时任务）。
+#   另外兜底：发现 main 与上游不是同一 SHA → 主动触发 test-sync（防止 GitHub 跳过定时任务）。
 # 注意：仓库需在 Settings → Features 勾选 Issues，否则脚本会提示并跳过。
 on:
   schedule:
@@ -49,7 +49,7 @@ jobs:
           }
 
           BUILD=$(last_run ios.yml)
-          SYNC=$(last_run sync-fork.yml)
+          SYNC=$(last_run test-sync.yml)
           echo "最近一次 iOS 构建：$BUILD"
           echo "最近一次同步流程：$SYNC"
 
@@ -153,12 +153,18 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -uo pipefail
-          BEHIND=$(gh api "repos/$REPO/compare/Jun28-CncU:main...main" --jq '.behind_by' 2>/dev/null || echo 0)
-          echo "落后上游提交数：${BEHIND:-0}"
-          if [ "${BEHIND:-0}" -gt 0 ] 2>/dev/null; then
-            echo "定时同步被跳过，上游有 $BEHIND 个提交未合并 → 主动触发 sync-fork"
-            gh workflow run sync-fork.yml --repo "$REPO" --ref main \
-              || echo "::warning::兜底触发同步失败（actions: write 权限不足？）"
+          UP=$(gh api "repos/Jun28-CncU/NinebotDebug-iOS/commits/main" --jq '.sha' 2>/dev/null || echo "")
+          ME=$(gh api "repos/$REPO/commits/main" --jq '.sha' 2>/dev/null || echo "")
+          echo "上游 main：${UP:-读取失败}"
+          echo "本仓 main：${ME:-读取失败}"
+          if [ -z "$UP" ] || [ -z "$ME" ]; then
+            echo "::warning::取不到 SHA，跳过兜底（下一轮再试）"
+            exit 0
+          fi
+          if [ "$UP" != "$ME" ]; then
+            echo "main 与上游不是同一 SHA（上游又刷新了历史或确实更新）→ 主动触发 test-sync"
+            gh workflow run test-sync.yml --repo "$REPO" --ref test \
+              || echo "::warning::兜底触发失败（actions: write 权限不足？）"
           else
-            echo "与上游一致，无需兜底"
+            echo "与上游同一 SHA，无需兜底"
           fi
