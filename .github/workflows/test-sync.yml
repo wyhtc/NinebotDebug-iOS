@@ -1,12 +1,13 @@
 name: Sync upstream (main + test) & auto-patch lighting
 
 # 说明
-# - GitHub 只运行「默认分支」上的 schedule 工作流，故本仓库默认分支已切到 test，
-#   所有定时逻辑集中在这里（main 上不放任何自建文件，保持与上游逐字节一致）。
-# - main：仅快进同步到上游 Jun28-CncU/NinebotDebug-iOS，不产生本地提交，
-#   main 的 SHA 始终等于上游 → 内容不变。
-# - test：合并上游后自动跑 scripts/patch_lighting.py 魔改灯效固件，
-#   有变化才提交，然后派发 test 构建（走 prerelease，不动正式 Release）。
+# - GitHub 只运行「默认分支」上的 schedule 工作流，故本仓库默认分支是 test，
+#   定时逻辑集中在这里（main 上不放任何自建文件，保持与上游一致）。
+# - main：始终对齐到上游 Jun28-CncU/NinebotDebug-iOS 的 head（同一 SHA）。
+#   上游每次刷新 AltStore 源都会重建提交、把历史改写掉，所以这里用强制对齐，不做快进判断。
+# - test：合并上游后自动跑 scripts/patch_lighting.py 魔改灯效固件；
+#   只有 App 相关文件（Sources/Resources/project.yml）真的变了才出包，
+#   避免上游纯刷新 AltStore 源时刷出一堆没意义的包。
 
 on:
   schedule:
@@ -26,9 +27,7 @@ jobs:
     name: Sync main, merge test, re-patch firmware
     runs-on: ubuntu-latest
     outputs:
-      main_changed: ${{ steps.main.outputs.changed }}
-      test_changed: ${{ steps.merge.outputs.merged }}
-      patched: ${{ steps.patch.outputs.changed }}
+      rebuild: ${{ steps.decide.outputs.rebuild }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,18 +39,18 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Fetch upstream
+      - name: Fetch own main + upstream
         run: |
-          # checkout 只拉了 test，这里显式取回自己的 main，否则 rev-parse origin/main 取不到
+          # checkout 只拉了 test，这里显式取回自己的 main
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           git remote add upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git 2>/dev/null || \
             git remote set-url upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git
           git fetch --no-tags upstream main
-          echo "自己的 main = $(git rev-parse refs/remotes/origin/main)"
+          echo "自己的 main   = $(git rev-parse refs/remotes/origin/main)"
           echo "upstream/main = $(git rev-parse upstream/main)"
 
-      # ---------- main：只快进到上游，不加任何本地提交 ----------
-      - name: Fast-forward main to upstream
+      # ---------- main：强制对齐到上游 head ----------
+      - name: Align main to upstream
         id: main
         run: |
           set -uo pipefail
@@ -59,41 +58,45 @@ jobs:
           UP=$(git rev-parse upstream/main)
           CUR=$(git rev-parse refs/remotes/origin/main)
           if [ "$UP" = "$CUR" ]; then
-            echo "main 已与上游一致（$CUR），无需同步"
+            echo "main 已等于上游 SHA（$CUR），无需改动"
             exit 0
           fi
-          if ! git merge-base --is-ancestor "$CUR" "$UP"; then
-            echo "::error::上游 main 被改写（非快进），需人工确认"
-            exit 1
-          fi
-          git push origin "$UP:refs/heads/main"
-          echo "main 已快进 $CUR -> $UP（与上游同一 SHA）"
+          # main 上永远没有我们自己的提交，强制对齐即"与上游一致"
+          git push --force origin "$UP:refs/heads/main"
+          echo "main 已对齐 $CUR -> $UP"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      # ---------- test：合并上游 + 魔改灯效固件 ----------
+      # ---------- test：上游内容变了才合并 ----------
       - name: Merge upstream into test
         id: merge
         run: |
           set -uo pipefail
           echo "merged=false" >> "$GITHUB_OUTPUT"
-          BEHIND=$(git rev-list --count HEAD..upstream/main)
-          echo "test 落后上游 $BEHIND 个提交"
-          [ "$BEHIND" -eq 0 ] && exit 0
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          UP=$(git rev-parse upstream/main)
+          LAST=$(cat .test-upstream-sha 2>/dev/null || echo none)
+          echo "上次同步的上游: $LAST"
+          echo "本次上游      : $UP"
+          if [ "$LAST" = "$UP" ]; then
+            echo "上游内容未变（sha 相同），跳过合并"
+            exit 0
+          fi
           OLDHEAD=$(git rev-parse HEAD)
-          if git merge --no-commit --no-ff -X ours -q upstream/main 2>/dev/null; then
-            git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/test-sync.yml \
-              .github/workflows/sync-fork.yml .github/workflows/build-health-check.yml \
-              .gitattributes altstore/source.json scripts/patch_lighting.py 2>/dev/null || true
-            # 上游自带的 watch 工作流会每天在我们 fork 上开 issue，去掉
-            git rm -q -f --ignore-unmatch .github/workflows/upstream.yml 2>/dev/null || true
-            git add -A
-            git commit -q --allow-empty -m "test: 合并上游 Jun28-CncU/NinebotDebug-iOS"
-            echo "merged=true" >> "$GITHUB_OUTPUT"
-          else
+          git merge --no-commit --no-ff --allow-unrelated-histories -X ours -q upstream/main || {
             git merge --abort 2>/dev/null || true
             echo "::error::上游合并进 test 冲突，需人工处理"
             exit 1
-          fi
+          }
+          # 这些文件永远用 test 的版本，不让上游覆盖
+          git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/test-sync.yml \
+            .github/workflows/sync-fork.yml .github/workflows/build-health-check.yml \
+            .gitattributes altstore/source.json scripts/patch_lighting.py 2>/dev/null || true
+          # 上游自带的 watch 工作流会每天在我们 fork 上开 issue，去掉
+          git rm -q -f --ignore-unmatch .github/workflows/upstream.yml 2>/dev/null || true
+          echo "$UP" > .test-upstream-sha
+          git add -A
+          git commit -q --allow-empty -m "test: 合并上游 Jun28-CncU/NinebotDebug-iOS（${UP:0:8}）"
+          echo "merged=true" >> "$GITHUB_OUTPUT"
 
       - name: Re-patch lighting firmware
         id: patch
@@ -121,6 +124,21 @@ jobs:
           git commit -q -m "test: 上游灯效固件更新，自动魔改 v5（$(sha256sum "$OUT" | cut -c1-12)）"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
+      # 只有 App 真的会变，才值得跑一次 macOS 构建
+      - name: Decide whether a rebuild is needed
+        id: decide
+        run: |
+          set -uo pipefail
+          echo "rebuild=false" >> "$GITHUB_OUTPUT"
+          BASE="${{ steps.merge.outputs.base }}"
+          APPCHANGED=$(git diff --name-only "$BASE" HEAD -- Sources Resources project.yml 2>/dev/null | wc -l)
+          echo "App 相关文件改动数: $APPCHANGED"
+          if [ "$APPCHANGED" -gt 0 ] || [ "${{ steps.patch.outputs.changed }}" = "true" ]; then
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "仅上游元数据变化，不出包"
+          fi
+
       - name: Push test
         if: steps.merge.outputs.merged == 'true' || steps.patch.outputs.changed == 'true'
         run: |
@@ -137,8 +155,7 @@ jobs:
   build:
     name: Build IPA (test)
     needs: sync
-    # 只有 test 有新合并或固件被重新魔改才出包
-    if: needs.sync.outputs.test_changed == 'true' || needs.sync.outputs.patched == 'true'
+    if: needs.sync.outputs.rebuild == 'true'
     # 调用同 ref（test）下的 ios.yml，因此走的是 test 版逻辑（发布 prerelease）
     uses: ./.github/workflows/ios.yml
     with:
