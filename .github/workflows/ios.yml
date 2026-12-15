@@ -208,8 +208,8 @@ jobs:
             sleep 2
           done
 
-      - name: Notify (PushPlus / Bark / WeCom)
-        if: github.event_name != 'pull_request'
+      - name: Notify (PushPlus / Bark / WeCom) [disabled]
+        if: false  # 通知渠道已忽略：停用所有外部推送；需要时恢复下面的条件并配置对应 secret
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           BARK_URL: ${{ secrets.BARK_URL }}
@@ -291,8 +291,8 @@ jobs:
           print('已推送渠道:', '、'.join(sent) if sent else '（未配置任何通知渠道，跳过）')
           PY
 
-      - name: Notify failure
-        if: failure()
+      - name: Notify failure [disabled]
+        if: false  # 失败外部推送已忽略；兜底告警由 build-health-check 自动开 issue 处理
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           BARK_URL: ${{ secrets.BARK_URL }}
