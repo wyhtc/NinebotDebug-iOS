@@ -76,7 +76,7 @@ final class AppModel: ObservableObject {
     @Published var lightingLoaded = false
     /// nil = 尚未检测；true = F1 灯效协议可用（已刷 v14）；false = 未刷/被覆盖
     @Published var lightingFirmwareReady: Bool?
-    @Published var pBreathe = (r: 255, g: 105, b: 180)
+    @Published var pBreathe = (r: PBreathe.defaultRed, g: PBreathe.defaultGreen, b: PBreathe.defaultBlue)
     @Published var powerSample: PowerDiagnostic.Sample?
     @Published var powerPeak: PowerPeak.Snapshot?
     @Published var extraBusy = false
@@ -1259,7 +1259,8 @@ enum WriteKind {
                     + "v14 灯效底座 + 显示 25 km/h 永久解锁（默认解锁，App 可关，断电重启自动恢复解锁）\n"
                     + "功率爆闪改为固定 5700W 基准（阈值 90% ≈ 5130W，断电后不再需要开氮气标定）\n"
                     + "默认色：F5 爆闪紫 #992ABD、P 档呼吸黄 #FEFA41；默认阈值 90% 且默认开启\n\n"
-                    + "刷完先读一次爆闪页再改参数（或点一次恢复默认），否则会被 App 本地默认值覆盖。"
+                    + "刷完先读一次爆闪页再改参数（或点一次恢复默认），否则会被 App 本地默认值覆盖。\n"
+                    + "注：本包 App 侧预设已同步为 90% + 开启 + 紫 #992ABD，与固件默认一致。"
             )
         case .lightingFirmware:
             let asset = FirmwareCatalog.lightingFirmware

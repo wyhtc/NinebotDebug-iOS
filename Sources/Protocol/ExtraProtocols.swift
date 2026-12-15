@@ -77,7 +77,7 @@ enum LightingProtocol {
 
     static func defaultState(_ zone: Int) -> State {
         zone == parking
-            ? State.make(zone: zone, mode: breathing, red: 255, green: 105, blue: 180,
+            ? State.make(zone: zone, mode: breathing, red: 254, green: 250, blue: 65,
                          secondRed: 0, secondGreen: 215, secondBlue: 255)
             : State.make(zone: zone, mode: solid, red: 135, green: 206, blue: 250,
                          secondRed: 255, secondGreen: 79, secondBlue: 216)
@@ -159,9 +159,9 @@ enum LightingProtocol {
 
 enum PBreathe {
     static let index = 0xF0
-    static let defaultRed = 0xFF
-    static let defaultGreen = 0x69
-    static let defaultBlue = 0xB4
+    static let defaultRed = 0xFE
+    static let defaultGreen = 0xFA
+    static let defaultBlue = 0x41
 
     static func setRequest(red: Int, green: Int, blue: Int) -> Data {
         frame([UInt8(red & 0xFF), UInt8(green & 0xFF), UInt8(blue & 0xFF), 0xA5])
@@ -263,8 +263,8 @@ enum PowerPeak {
         }
 
         static let `default` = Settings(
-            enabled: false, thresholdPercent: 50, mode: LightingProtocol.strobe,
-            red: 255, green: 105, blue: 180,
+            enabled: true, thresholdPercent: 90, mode: LightingProtocol.strobe,
+            red: 153, green: 42, blue: 189,
             secondRed: 0, secondGreen: 215, secondBlue: 255,
             strobeHz: LightingProtocol.defaultStrobeHz
         )
