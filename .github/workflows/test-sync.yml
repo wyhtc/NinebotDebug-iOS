@@ -1,0 +1,121 @@
+name: Sync test & auto-patch lighting firmware
+
+# test 分支专用：跟随上游 main，若上游灯效固件有更新，自动魔改出新版 v5 并推回 test。
+# - main 分支仍由 sync-fork.yml 保持与上游一致，不做任何魔改
+# - 本工作流只动 test；推送后会触发 ios.yml 构建（test 分支走 prerelease）
+
+on:
+  schedule:
+    # 每 15 分钟，错开 main 的 :03/:18/:33/:48
+    - cron: '9,24,39,54 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync-test
+  cancel-in-progress: false
+
+jobs:
+  sync-test:
+    name: Sync upstream → test, re-patch lighting firmware
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.patch.outputs.changed }}
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config merge.ours.driver true
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git 2>/dev/null || \
+            git remote set-url upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git
+          git fetch --no-tags upstream main
+
+      - name: Merge upstream into test
+        id: merge
+        run: |
+          set -uo pipefail
+          echo "merged=false" >> "$GITHUB_OUTPUT"
+          BEHIND=$(git rev-list --count HEAD..upstream/main)
+          echo "test 落后上游 $BEHIND 个提交"
+          if [ "$BEHIND" -eq 0 ]; then
+            exit 0
+          fi
+          OLDHEAD=$(git rev-parse HEAD)
+          if git merge --no-commit --no-ff -X ours -q upstream/main 2>/dev/null; then
+            # CI/元数据文件保持 test 自己的版本，不让上游覆盖
+            git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/sync-fork.yml \
+              .github/workflows/test-sync.yml .github/workflows/build-health-check.yml \
+              .gitattributes altstore/source.json scripts/patch_lighting.py 2>/dev/null || true
+            git add -A
+            git commit -q --allow-empty -m "test: 合并上游 Jun28-CncU/NinebotDebug-iOS"
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          else
+            PATHS=$(git diff --name-only --diff-filter=U | head -10 || true)
+            git merge --abort 2>/dev/null || true
+            echo "::error::上游合并进 test 冲突，需人工处理"
+            exit 1
+          fi
+
+      - name: Re-patch lighting firmware
+        id: patch
+        run: |
+          set -uo pipefail
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          SRC="Resources/Firmware/DIS_v601_v4_Lighting_BLE_v14_Settings_blueEncrypt.fw"
+          OUT="Resources/Firmware/DIS_v601_v4_Lighting_v14_unlock25_v5.fw"
+          if [ ! -f "$SRC" ]; then
+            echo "::error::上游灯效固件 $SRC 不存在，可能改名了，需人工适配"
+            exit 1
+          fi
+          echo "上游灯效固件 SHA-256: $(sha256sum "$SRC" | cut -d' ' -f1)"
+          if ! python3 scripts/patch_lighting.py --in "$SRC" --out "$OUT" \
+                --bin-out /tmp/patched.bin --tea /tmp/tea_encrypt \
+                --update-catalog Sources/Model/FirmwareCatalog.swift; then
+            echo "::error::自动魔改失败（上游灯效固件结构变化），test 分支未更新"
+            exit 1
+          fi
+          if git diff --quiet -- "$OUT" Sources/Model/FirmwareCatalog.swift; then
+            echo "固件内容无变化，无需提交"
+            exit 0
+          fi
+          git add "$OUT" Sources/Model/FirmwareCatalog.swift
+          git commit -q -m "test: 上游灯效固件更新，自动魔改 v5（$(sha256sum "$OUT" | cut -c1-12)）"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push to test
+        if: steps.merge.outputs.merged == 'true' || steps.patch.outputs.changed == 'true'
+        run: |
+          set -uo pipefail
+          for i in 1 2 3; do
+            if git push origin HEAD:test; then echo "已推送 test"; exit 0; fi
+            echo "push 被拒，第 $i 次重试"
+            git fetch -q origin test || true
+            git rebase -q origin/test || { git rebase --abort 2>/dev/null || true; break; }
+            sleep 3
+          done
+          echo "::error::推送 test 失败"
+          exit 1
+
+  build:
+    name: Build IPA (test branch)
+    needs: sync-test
+    # 有合并或固件重生成才出包；纯无变化时省一次 macOS 运行
+    if: needs.sync-test.outputs.merged == 'true' || needs.sync-test.outputs.changed == 'true'
+    uses: ./.github/workflows/ios.yml
+    with:
+      ref: test
+    permissions:
+      contents: write
