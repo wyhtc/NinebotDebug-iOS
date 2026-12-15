@@ -1149,6 +1149,66 @@ final class AppModel: ObservableObject {
         writeBatteryCapacity()
     }
 
+    // MARK: - 应用内更新检查
+
+    /// 查询自己仓库的最新发行版，比较版本号；有新版就用「确认」弹窗提示去下载
+    func checkForUpdate(manual: Bool = false) {
+        let local = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        guard let url = URL(string: "https://api.github.com/repos/Jun28-CncU/NinebotDebug-iOS/releases/latest") else { return }
+        Task {
+            var request = URLRequest(url: url)
+            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            request.timeoutInterval = 12
+            do {
+                let (data, _) = try await URLSession.shared.data(for: request)
+                guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let tag = json["tag_name"] as? String else {
+                    if manual { alert = AlertState(title: "检查更新失败", message: "返回格式不对") }
+                    return
+                }
+                let remote = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+                if Self.versionNewer(remote, than: local) {
+                    // 同一版本只主动提示一次
+                    let prompted = UserDefaults.standard.string(forKey: "ninebot.lastPromptedUpdate") ?? ""
+                    if manual || prompted != remote {
+                        UserDefaults.standard.set(remote, forKey: "ninebot.lastPromptedUpdate")
+                        presentUpdate(remote: remote, local: local)
+                    }
+                } else if manual {
+                    alert = AlertState(title: "已是最新版本", message: "当前 \(local)，没有更新。")
+                }
+            } catch {
+                if manual { alert = AlertState(title: "检查更新失败", message: error.localizedDescription) }
+            }
+        }
+    }
+
+    private func presentUpdate(remote: String, local: String) {
+        let download = "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/No.9.ipa"
+        confirm = ConfirmState(
+            title: "发现新版本 \(remote)",
+            message: "当前版本 \(local)。\n\n下载地址：\n\(download)",
+            confirmLabel: "去下载",
+            destructive: false,
+            onConfirm: {
+                if let u = URL(string: download) { UIApplication.shared.open(u) }
+            }
+        )
+        appendLog("[UPDATE] 发现新版本 \(remote)（当前 \(local)）")
+    }
+
+    /// 2.9.0.141 这种 4 段版本号逐段比较
+    private static func versionNewer(_ a: String, than b: String) -> Bool {
+        let x = a.split(separator: ".").map { Int($0) ?? 0 }
+        let y = b.split(separator: ".").map { Int($0) ?? 0 }
+        for i in 0..<max(x.count, y.count) {
+            let l = i < x.count ? x[i] : 0
+            let r = i < y.count ? y[i] : 0
+            if l != r { return l > r }
+        }
+        return false
+    }
+
     // MARK: - 日志
 
     private static let logTimeFormatter: DateFormatter = {
