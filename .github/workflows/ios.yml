@@ -146,15 +146,20 @@ jobs:
         run: |
           set -euo pipefail
           TAG="test-v${MARKETING_VERSION}-b${BUILD}"
+          # 文件名带 build 号，方便区分装的是哪一版
+          TEST_IPA="NinebotDebug-${MARKETING_VERSION}-b${BUILD}-unsigned.ipa"
+          cp "$IPA_NAME" "/tmp/$TEST_IPA"
           NOTE="test 分支自动构建，固件为魔改的灯效+解锁+爆闪 v5（固定 5700W 基准、默认 90%/开启、紫/黄）。未签名，需自行签名安装；正式版请看主分支 Release。"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$IPA_NAME" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$TAG" --title "TEST ${MARKETING_VERSION} build ${BUILD}" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" "$IPA_NAME" --prerelease               --title "TEST ${MARKETING_VERSION} build ${BUILD}" --notes "$NOTE"               --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" "/tmp/$TEST_IPA" --prerelease \
+              --title "TEST ${MARKETING_VERSION} build ${BUILD}" --notes "$NOTE" \
+              --repo "$GITHUB_REPOSITORY"
           fi
           echo "预发布已更新：$TAG"
-          echo "下载：https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$IPA_NAME"
+          echo "下载：https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$TEST_IPA"
 
       - name: Publish release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -172,7 +177,7 @@ jobs:
                 [ "$n" = "$IPA_NAME" ] && continue
                 case "$n" in *.ipa) gh release delete-asset "$TAG" "$n" --repo "$GITHUB_REPOSITORY" || true ;; esac
               done
-            gh release upload "$TAG" "$IPA_NAME" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$TAG" --title "$REL_NAME" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
             echo "已就地更新 Release ${TAG}：${IPA_NAME}"
           else
