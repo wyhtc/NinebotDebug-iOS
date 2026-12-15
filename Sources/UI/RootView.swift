@@ -53,7 +53,10 @@ struct RootView: View {
             .fileImporter(isPresented: $importingTFT, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
                 handleImport(result, isTFT: true)
             }
-            .onAppear { model.verifyProfile() }
+            .onAppear {
+                model.verifyProfile()
+                model.checkForUpdate()
+            }
 
         }
         .tint(.accentColor)
@@ -1007,6 +1010,15 @@ struct RootView: View {
     private var aboutSection: some View {
         Section {
             LabeledContent("版本", value: "2.9.0")
+            Button {
+                model.checkForUpdate(manual: true)
+            } label: {
+                Label {
+                    Text("检查更新")
+                } icon: {
+                    IconTile(symbol: "arrow.triangle.2.circlepath")
+                }
+            }
             Picker("外观", selection: Binding(
                 get: { model.appearance },
                 set: { model.appearance = $0; model.persistAppearance() }
