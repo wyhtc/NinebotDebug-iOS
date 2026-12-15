@@ -131,16 +131,14 @@ jobs:
           echo "::error::推送 test 失败"
           exit 1
 
-      # GITHUB_TOKEN 推送不会自动触发构建，显式派发；
-      # test 跑 test 版 ios.yml（prerelease），main 跑 main 版（正式 Release）
-      - name: Trigger build (test)
-        if: steps.merge.outputs.merged == 'true' || steps.patch.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run ios.yml --ref test --repo "$GITHUB_REPOSITORY"
-
-      - name: Trigger build (main)
-        if: steps.main.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run ios.yml --ref main --repo "$GITHUB_REPOSITORY"
+  build:
+    name: Build IPA (test)
+    needs: sync
+    # 只有 test 有新合并或固件被重新魔改才出包
+    if: needs.sync.outputs.test_changed == 'true' || needs.sync.outputs.patched == 'true'
+    # 调用同 ref（test）下的 ios.yml，因此走的是 test 版逻辑（发布 prerelease）
+    uses: ./.github/workflows/ios.yml
+    with:
+      ref: test
+    permissions:
+      contents: write
