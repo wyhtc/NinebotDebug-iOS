@@ -15,6 +15,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-ipa-${{ inputs.ref || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: macos-15-intel
@@ -73,8 +77,29 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Cache XcodeGen
+        id: cache-xcodegen
+        uses: actions/cache@v4
+        with:
+          path: tools/xcodegen
+          key: xcodegen-${{ runner.os }}-2.42.0
+
+      - name: Fetch XcodeGen (prebuilt)
+        if: steps.cache-xcodegen.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p tools
+          curl -sSL --retry 3 --max-time 120 \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip -o /tmp/xcodegen.zip
+          unzip -q -o /tmp/xcodegen.zip -d tools
+          chmod +x tools/xcodegen/bin/xcodegen
+          tools/xcodegen/bin/xcodegen --version
+
+      - name: Put XcodeGen on PATH
+        run: |
+          echo "$PWD/tools/xcodegen/bin" >> "$GITHUB_PATH"
+          ls tools/xcodegen/share/xcodegen/SettingPresets >/dev/null
+          tools/xcodegen/bin/xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate

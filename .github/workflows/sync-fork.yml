@@ -75,7 +75,7 @@ jobs:
             OLDHEAD=$(git rev-parse HEAD)
             if git merge --no-commit --no-ff -X ours -q upstream/main 2>/dev/null; then
               # 受保护文件无条件保持本地版本（上游对它们的改动不采用，由本仓库流水线自己维护）
-              git checkout "$OLDHEAD" -- .github/workflows/ios.yml altstore/source.json 2>/dev/null || true
+              git checkout "$OLDHEAD" -- .github/workflows/ios.yml .github/workflows/sync-fork.yml .github/workflows/build-health-check.yml .gitattributes altstore/source.json 2>/dev/null || true
               git add -A
               git commit -q --allow-empty -m "Sync fork: 合并上游 Jun28-CncU/NinebotDebug-iOS"
               echo "合并提交成功（CI 与 AltStore 文件保留本地版本）"
