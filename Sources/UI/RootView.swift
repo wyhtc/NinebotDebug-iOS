@@ -4,9 +4,13 @@ import UniformTypeIdentifiers
 
 struct RootView: View {
     @StateObject private var model = AppModel()
+    @AppStorage("fold.foldAdvanced") private var foldAdvanced = false
+    @AppStorage("fold.foldLighting") private var foldLighting = false
+    @AppStorage("fold.foldF7") private var foldF7 = false
+    @AppStorage("fold.foldPowerDiag") private var foldPowerDiag = false
+    @AppStorage("fold.foldPowerPeak") private var foldPowerPeak = false
     @State private var importingDIS = false
     @State private var importingTFT = false
-    @State private var showBFG = false
 
     var body: some View {
         NavigationStack {
@@ -85,6 +89,24 @@ struct RootView: View {
                 logSection
                 aboutSection
             }
+            .disabled(model.busy)
+            .overlay(alignment: .top) {
+                if model.busy {
+                    HStack(spacing: 8) {
+                        ProgressView().scaleEffect(0.8)
+                        Text("正在写入固件，请勿操作或离开页面")
+                            .font(.caption.weight(.semibold))
+                        Spacer()
+                        Text("\(Int(model.progress * 100))%")
+                            .font(.caption.monospacedDigit())
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                }
+            }
             .navigationTitle("No.9调试")
             .alert(item: $model.alert) { state in
                 Alert(title: Text(state.title), message: Text(state.message), dismissButton: .default(Text("好")))
@@ -112,9 +134,6 @@ struct RootView: View {
                     : .default(Text(state.confirmLabel)) { state.onConfirm() },
                 secondaryButton: .cancel(Text("取消"))
             )
-        }
-        .fullScreenCover(isPresented: $showBFG) {
-            BFGCalibrationScreen(bridge: model.authenticated ? model.client : nil)
         }
         .sheet(isPresented: $model.showScanSheet) {
             ScanSheet(model: model)
@@ -351,6 +370,7 @@ struct RootView: View {
                     IconTile(symbol: "shippingbox")
                 }
             }
+            .disabled(model.busy)
 
             if model.authenticated {
                 ForEach(firmwareRows, id: \.fileName) { asset in
@@ -365,7 +385,7 @@ struct RootView: View {
                     }
                 }
                 Button {
-                    model.verifyProfile()
+                    model.verifyProfile(force: true)
                 } label: {
                     Label {
                         Text("重新校验内置固件")
@@ -577,7 +597,7 @@ struct RootView: View {
             }
             .padding(.vertical, 2)
 
-            DisclosureGroup("高级") {
+            DisclosureGroup("高级", isExpanded: $foldAdvanced) {
                 Toggle("第 4 字节固定 255", isOn: $model.rgbForceWhiteChannel)
                 Toggle("使用无应答写", isOn: Binding(
                     get: { !model.rgbUseResponseWrite },
@@ -694,7 +714,7 @@ struct RootView: View {
 
     private var extraSection: some View {
         Section {
-            DisclosureGroup("灯效（P 档 / 行车灯）") {
+            DisclosureGroup("灯效（P 档 / 行车灯）", isExpanded: $foldLighting) {
                 Text("呼吸模式在「P 档灯」的模式里选，不需要单独的呼吸灯命令。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -709,7 +729,7 @@ struct RootView: View {
                 .buttonStyle(.borderless)
             }
 
-            DisclosureGroup("仪表显示修复（F7）") {
+            DisclosureGroup("仪表显示修复（F7）", isExpanded: $foldF7) {
                 LabeledContent("状态") {
                     Text(model.displayCapEnabled.map { $0 ? "已开启（不限 25 km/h）" : "已关闭" } ?? "未读取")
                         .font(.caption.monospaced())
@@ -728,7 +748,7 @@ struct RootView: View {
                     .foregroundStyle(.secondary)
             }
 
-            DisclosureGroup("功率诊断") {
+            DisclosureGroup("功率诊断", isExpanded: $foldPowerDiag) {
                 Button("读取功率快照") { model.readPowerDiagnostic() }
                 if let sample = model.powerSample {
                     Text("归一化 \(sample.hasNormalized ? "\(sample.normalized)" : "无效") · 原始 \(sample.hasRaw ? "\(sample.raw)" : "无效") · 除数 \(sample.hasDivisor ? "\(sample.divisor)" : "无效")")
@@ -737,7 +757,7 @@ struct RootView: View {
                 }
             }
 
-            DisclosureGroup("功率峰值灯") {
+            DisclosureGroup("功率峰值灯", isExpanded: $foldPowerPeak) {
                 Toggle("启用", isOn: Binding(
                     get: { model.powerPeakSettings.enabled },
                     set: { model.setPowerPeakEnabled($0) }

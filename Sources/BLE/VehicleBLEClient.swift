@@ -554,32 +554,8 @@ final class VehicleBLEClient: NSObject {
         return try LightingProtocol.settings(from: reply)
     }
 
-    func readPBreathe() async throws -> (Int, Int, Int) {
-        let reply = try await performRequest(initial: false, timeout: 5,
-                                             predicate: { PBreathe.isReply($0) },
-                                             teardownOnTimeout: false) {
-            try self.sendEncryptedRequest(PBreathe.readRequest())
-        }
-        return try PBreathe.color(from: reply)
-    }
 
-    func writePBreathe(red: Int, green: Int, blue: Int) async throws -> (Int, Int, Int) {
-        let reply = try await performRequest(initial: false, timeout: 5,
-                                             predicate: { PBreathe.isReply($0) },
-                                             teardownOnTimeout: false) {
-            try self.sendEncryptedRequest(PBreathe.setRequest(red: red, green: green, blue: blue))
-        }
-        return try PBreathe.color(from: reply)
-    }
 
-    func resetPBreathe() async throws -> (Int, Int, Int) {
-        let reply = try await performRequest(initial: false, timeout: 5,
-                                             predicate: { PBreathe.isReply($0) },
-                                             teardownOnTimeout: false) {
-            try self.sendEncryptedRequest(PBreathe.resetRequest())
-        }
-        return try PBreathe.color(from: reply)
-    }
 
     func readPowerDiagnostic() async throws -> PowerDiagnostic.Sample {
         let reply = try await performRequest(initial: false, timeout: 5,

@@ -115,17 +115,17 @@ final class AppModel: ObservableObject {
     @Published var rgbUseResponseWrite = true
     @Published var appearance: AppearanceMode = .light
     @Published var selfTestLines: [String] = []
-    private var otaStartedAt = Date()
-    private var otaLastAt: Date?
-    private var otaLastPacket = 0
-    private var otaMsPerPacket: Double = 0
+    var otaStartedAt = Date()
+    var otaLastAt: Date?
+    var otaLastPacket = 0
+    var otaMsPerPacket: Double = 0
     @Published var selfTestOK: Bool?
 
     let client = VehicleBLEClient()
-    private let keyStore = PairingKeyStore()
-    private var connectedDeviceID: UUID?
+    let keyStore = PairingKeyStore()
+    var connectedDeviceID: UUID?
 
-    private let disclaimerKey = "ninebot.disclaimer.accepted.v1"
+    let disclaimerKey = "ninebot.disclaimer.accepted.v1"
 
     init() {
         showDisclaimer = !UserDefaults.standard.bool(forKey: disclaimerKey)
@@ -183,7 +183,6 @@ final class AppModel: ObservableObject {
         Task { self.runSelfTest() }
     }
 
-    // MARK: - 扫描与连接
 
     func acceptDisclaimer() {
         UserDefaults.standard.set(true, forKey: disclaimerKey)

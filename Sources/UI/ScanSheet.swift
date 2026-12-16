@@ -3,7 +3,7 @@ import SwiftUI
 struct ScanSheet: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    @State private var showUnnamed = false
+    @AppStorage("scan.showUnnamed") private var showUnnamed = false
     @State private var showNameAlert = false
     @State private var nameDraft = ""
 
