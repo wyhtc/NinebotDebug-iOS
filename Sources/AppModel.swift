@@ -554,7 +554,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV47:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1349,6 +1349,7 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
+    case tftNosV47
     case tftStock
     case customDIS
     case customTFT
@@ -1364,6 +1365,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
+        case .tftNosV47: return "TFT 氮气卡片 v47"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1393,6 +1395,18 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n刷入后才能在「MZ3 速度显示」里切换开关。"
+            )
+        case .tftNosV47:
+            let asset = FirmwareCatalog.mzMixNosV47
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "按控制器的 1:3 计时节奏显示氮气：消耗多久就充能三倍时间。\n\n"
+                    + "· 满把功率 > 5300W 开始消耗，掉到 5000W 以下立刻停止并开始充能\n"
+                    + "· 松开油门就是停，不再走满 15 秒\n"
+                    + "· 满 15 秒 → 充 45 秒；用 5 秒 → 只充 15 秒；用 1 秒 → 只充 3 秒\n"
+                    + "· 充能百分比 = 100 − 2(3d − e)/9，丢帧、跨 tick 回绕、久放都不会攒错\n\n"
+                    + "仅写入 TFT，不修改 DIS。实车显示效果尚未验证。"
             )
         case .tftPowerPanel:
             let asset = FirmwareCatalog.mzMixPowerPanelV17
@@ -1454,6 +1468,8 @@ enum WriteKind {
         case .disSpeed: return try FirmwareCatalog.load(FirmwareCatalog.speed(for: profile))
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
+        case .tftNosV47:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV47)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
         case .mz3TftEgg:

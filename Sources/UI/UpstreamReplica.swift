@@ -636,6 +636,12 @@ struct UpstreamReplicaView: View {
                         model.requestWrite(.tftPowerPanel)
                     }
                     .padding(.top, 10)
+                    UpOperationRow(title: "TFT 氮气卡片 v47",
+                                   subtitle: "比例充能 · 松开即停",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.tftNosV47)
+                    }
+                    .padding(.top, 10)
                 }
 
                 UpOperationRow(title: model.customDIS.map { "自定义 DIS：\($0.name)" } ?? "选择自定义 DIS 文件",

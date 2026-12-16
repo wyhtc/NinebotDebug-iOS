@@ -158,6 +158,15 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
     )
 
+    /// v47：按控制器自己的 1:3 计时节奏显示氮气。只存启动 tick 和消耗时长 d，
+    /// 充能进度 = 100 − 2(3d − e)/9（d 被约掉），松开油门即刻停止并开始充能。
+    static let mzMixNosV47 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v47_blueEncrypt.bin",
+        sha256: "ecd4b2b6f89b034e61ea8c33946908dc90c995f538788e41004e1913e9433756",
+        plainSha256: "18f0cb18a3904ac43f5d1da4f6b68de4c692a1acb39d74f76dceb952063d37c3",
+        size: 1796400, label: "TFT 氮气卡片 v47", thirdParty: false
+    )
+
     // MARK: 2.8.4 新增（第三方上传）
 
     static let nzmixStock = FirmwareAsset(
