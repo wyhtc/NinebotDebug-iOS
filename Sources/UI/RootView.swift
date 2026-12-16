@@ -3,10 +3,15 @@ import UIKit
 import UniformTypeIdentifiers
 
 struct RootView: View {
-    @StateObject private var model = AppModel()
+    @StateObject private var model: AppModel
     @State private var importingDIS = false
     @State private var importingTFT = false
     @State private var showBFG = false
+
+    /// 允许外部注入同一个 AppModel（安卓风格界面 → 完整功能 时复用蓝牙会话）
+    init(model: AppModel? = nil) {
+        _model = StateObject(wrappedValue: model ?? AppModel())
+    }
 
     var body: some View {
         NavigationStack {

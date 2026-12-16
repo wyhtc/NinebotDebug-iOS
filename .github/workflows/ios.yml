@@ -148,12 +148,21 @@ jobs:
       # 每个版本都保留，发布说明写清固件基线、峰值功率与电流口径，避免别人选错
       - name: Publish test prerelease
         # 以「实际构建的分支」判定：显式传了 ref 就按 ref，否则按当前分支
-        if: "github.event_name != 'pull_request' && (inputs.ref == 'test' || (inputs.ref == '' && github.ref == 'refs/heads/test'))"
+        if: "github.event_name != 'pull_request' && (inputs.ref == 'test' || startsWith(inputs.ref, 'ui-') || (inputs.ref == '' && (github.ref == 'refs/heads/test' || startsWith(github.ref, 'refs/heads/ui-'))))"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="test-v${MARKETING_VERSION}-b${BUILD}"
+          # 分支决定通道：ui-* → uitest 通道（安卓风格界面预览），其余走 test 通道
+          BRANCH="${inputs.ref:-${GITHUB_REF#refs/heads/}}"
+          if [[ "$BRANCH" == ui-* ]]; then
+            PREFIX="uitest"
+            CHANNEL_NOTE="> 这是**安卓风格界面预览版**（${BRANCH} 分支）：界面按安卓端深色卡片布局复刻，功能与 test 通道一致，固件魔改内容相同。"
+          else
+            PREFIX="test"
+            CHANNEL_NOTE=""
+          fi
+          TAG="${PREFIX}-v${MARKETING_VERSION}-b${BUILD}"
           # 文件名带 build 号，方便区分装的是哪一版
           TEST_IPA="NinebotDebug-${MARKETING_VERSION}-b${BUILD}-unsigned.ipa"
           cp "$IPA_NAME" "/tmp/$TEST_IPA"
@@ -165,7 +174,9 @@ jobs:
           COMMIT=$(git rev-parse --short HEAD)
 
           cat > /tmp/test-notes.md <<EOF
-          ## test 分支自动构建（未签名）
+          ## 自动构建（未签名）
+
+          ${CHANNEL_NOTE}
 
           安装需自行签名（Sideloadly / AltStore / ESign）。
 
@@ -225,11 +236,11 @@ jobs:
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$TAG" --title "TEST ${MARKETING_VERSION} build ${BUILD}" \
+            gh release edit "$TAG" --title "${PREFIX^^} ${MARKETING_VERSION} build ${BUILD}" \
               --notes-file /tmp/test-notes.md --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" "/tmp/$TEST_IPA" --prerelease \
-              --title "TEST ${MARKETING_VERSION} build ${BUILD}" \
+              --title "${PREFIX^^} ${MARKETING_VERSION} build ${BUILD}" \
               --notes-file /tmp/test-notes.md --repo "$GITHUB_REPOSITORY"
           fi
           echo "预发布已发布：$TAG"

@@ -401,6 +401,14 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.set(appearance.rawValue, forKey: "ninebot.appearance")
     }
 
+    /// 切换车型方案（样式层调用）：写偏好 + 重新校验内置固件
+    func setProfile(_ newProfile: FirmwareProfile) {
+        guard newProfile != profile else { return }
+        profile = newProfile
+        persistProfile()
+        verifyProfile()
+    }
+
     func persistProfile() {
         UserDefaults.standard.set(profile.rawValue, forKey: "ninebot.profile")
     }
@@ -1153,6 +1161,8 @@ final class AppModel: ObservableObject {
 
     /// 自己仓库（test 分支出的预发布包就在这里）
     private static let updateRepo = "wyhtc/NinebotDebug-iOS"
+    /// 本分支（ui-android）只提示 uitest 通道；合回 test 时改回 "test-v"
+    private static let updateTagPrefix = "uitest-v"
 
     /// 查询自己仓库最新的 test 预发布包（tag: test-v<版本>-b<build>）。
     /// 版本号或 build 号更新就提示去下载——上游改了灯效固件、自动重出的新包也能被提示到。
@@ -1173,7 +1183,7 @@ final class AppModel: ObservableObject {
                 }
                 guard let rel = list.first(where: { item in
                           (item["prerelease"] as? Bool) == true
-                              && ((item["tag_name"] as? String) ?? "").hasPrefix("test-v")
+                              && ((item["tag_name"] as? String) ?? "").hasPrefix(Self.updateTagPrefix)
                       }),
                       let tag = rel["tag_name"] as? String,
                       let asset = (rel["assets"] as? [[String: Any]])?.first(where: {
@@ -1210,7 +1220,10 @@ final class AppModel: ObservableObject {
     /// test-v2.9.0.142-b14200002 -> 2.9.0.142
     private static func versionFromTestTag(_ tag: String) -> String {
         var s = tag
-        if s.hasPrefix("test-") { s.removeFirst(5) }
+        // 兼容 test-v… / uitest-v… 两种标签
+        if let r = s.range(of: "v"), s.distance(from: s.startIndex, to: r.lowerBound) <= 8 {
+            s = String(s[r.lowerBound...])
+        }
         if s.hasPrefix("v") { s.removeFirst(1) }
         if let r = s.range(of: "-b") { s = String(s[..<r.lowerBound]) }
         return s
