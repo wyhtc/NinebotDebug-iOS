@@ -8,9 +8,13 @@ struct RootView: View {
     @State private var importingTFT = false
     @State private var showBFG = false
 
+    /// 从安卓风格界面进来时，提供「返回」入口；直接当根界面时不显示
+    private let onClose: (() -> Void)?
+
     /// 允许外部注入同一个 AppModel（安卓风格界面 → 完整功能 时复用蓝牙会话）
-    init(model: AppModel? = nil) {
+    init(model: AppModel? = nil, onClose: (() -> Void)? = nil) {
         _model = StateObject(wrappedValue: model ?? AppModel())
+        self.onClose = onClose
     }
 
     var body: some View {
@@ -49,6 +53,20 @@ struct RootView: View {
                 aboutSection
             }
             .navigationTitle("No.9调试")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if let onClose {
+                        Button {
+                            onClose()
+                        } label: {
+                            HStack(spacing: 2) {
+                                Image(systemName: "chevron.left")
+                                Text("返回")
+                            }
+                        }
+                    }
+                }
+            }
             .alert(item: $model.alert) { state in
                 Alert(title: Text(state.title), message: Text(state.message), dismissButton: .default(Text("好")))
             }

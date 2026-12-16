@@ -312,6 +312,7 @@ struct UpstreamReplicaView: View {
                             .padding(.top, 8)
                         }
                     }
+                    .padding(.top, 12)
                     UpCollapsible(title: "灯效") {
                         UpDiagnosticsContent(model: model)
                     }
@@ -867,7 +868,10 @@ struct UpSettingsSheet: View {
         }
         .preferredColorScheme(model.appearance.colorScheme)
         .fullScreenCover(isPresented: $showFull) {
-            RootView(model: model)
+            RootView(model: model, onClose: {
+                showFull = false
+                dismiss()
+            })
         }
     }
 }
