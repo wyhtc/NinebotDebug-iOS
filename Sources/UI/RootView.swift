@@ -797,6 +797,15 @@ struct RootView: View {
                     Text("原始 \(peak.hasRaw ? "\(peak.raw)" : "—") · 峰值 \(peak.hasPeak ? "\(peak.peak)" : "—") · \(peak.hasPercent ? "\(peak.percent)%" : "—")")
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
+                    if peak.hasPercent {
+                        let th = model.powerPeakSettings.thresholdPercent
+                        let short = peak.percent < th
+                        Text(short
+                             ? "当前 \(peak.percent)% 低于阈值 \(th)%：峰值可能偏高（比如满电时学到的），建议点「清峰值」后在当前电量下重新拧一次全油门。"
+                             : "当前 \(peak.percent)% · 阈值 \(th)% · 超过阈值就会触发。")
+                            .font(.caption2)
+                            .foregroundStyle(short ? .orange : .secondary)
+                    }
                 }
             }
         } header: {

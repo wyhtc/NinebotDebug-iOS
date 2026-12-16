@@ -25,6 +25,11 @@ struct LogView: View {
                     } label: {
                         Label("复制全部", systemImage: "doc.on.doc")
                     }
+                    ShareLink(item: model.logLines.joined(separator: "\n"),
+                              subject: Text("No.9调试 运行日志"),
+                              message: Text("分享运行日志")) {
+                        Label("导出 / 分享日志", systemImage: "square.and.arrow.up")
+                    }
                     Button(role: .destructive) {
                         model.clearLog()
                     } label: {
