@@ -514,7 +514,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1297,6 +1297,7 @@ enum WriteKind {
     case tftPowerPanel
     case tftNosV38
     case tftNosV39
+    case tftNosV42
     case tftStock
     case customDIS
     case customTFT
@@ -1314,6 +1315,7 @@ enum WriteKind {
         case .tftPowerPanel: return "TFT 功率面板 v17"
         case .tftNosV38: return "TFT 氮气卡片 v38"
         case .tftNosV39: return "TFT 氮气探针 v39"
+        case .tftNosV42: return "TFT 氮气卡片 v42"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1356,8 +1358,20 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
                     + "v17 功率面板 + 原生 NOS 氮气卡片（100% → 消耗 → 冷却回充）\n"
-                    + "仿真基线：消耗 15s、冷却 45s、触发阈值 5200W\n\n"
-                    + "⚠️ 尚未真机验证。首次刷入建议先刷 v39 探针，确认仪表能正常启动后再刷本包。"
+                    + "阈值 5200W，进入后同样要求 5200W 以上才继续消耗。\n\n"
+                    + "✅ 已真机验证可正常启动、氮气栏正常出现。\n"
+                    + "⚠️ 实测氮气稳态约 5.1kW，会卡在 5200W 阈值线上，气条只跳一格就停 —— 建议直接用 v42。"
+            )
+        case .tftNosV42:
+            let asset = FirmwareCatalog.mzMixNosV42
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "在 v38 基础上把「进入」和「保持」拆开：\n"
+                    + "· 进入：连续 3 帧 > 5200W（滤掉起步/上坡单帧冲高，日常不误吞）\n"
+                    + "· 保持：> 5000W 就继续消耗（抵消大电流电压 sag，稳态 5.1kW 也能一路掉）\n\n"
+                    + "仿真：100% → 0 用时 303 帧 ≈ 15.2s；冷却 45s 回满。\n"
+                    + "日常满把 4.8kW 恒 100% 不动；单帧瞬冲 5.3kW 也不会误触发。"
             )
         case .tftNosV39:
             let asset = FirmwareCatalog.mzMixNosV39Probe
@@ -1427,6 +1441,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV38)
         case .tftNosV39:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV39Probe)
+        case .tftNosV42:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV42)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:

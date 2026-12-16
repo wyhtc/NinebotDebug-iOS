@@ -175,6 +175,16 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气探针 v39（不改任何信号）", thirdParty: false
     )
 
+    /// v42：在 v38 基础上把「进入」与「保持」拆开。
+    /// 进入仍需连续 3 帧 > 5200W（滤掉起步/上坡的单帧冲高，避免日常误吞），
+    /// 进入后只要 > 5000W 就继续消耗（抵消大电流下的电压 sag，稳态 5.1kW 也能一路掉）。
+    static let mzMixNosV42 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v42_blueEncrypt.bin",
+        sha256: "5eb6232aca6d85097ca2890ca7f2ecf883179e10ed4c17ffcebc891801eeb36f",
+        plainSha256: "33c70b277d7251335a23c2fcdfd5dc3193951531bb192391ab939fba18cc4e37",
+        size: 1796400, label: "TFT 氮气卡片 v42（迟滞版）", thirdParty: false
+    )
+
     // MARK: 2.8.4 新增（第三方上传）
 
     static let nzmixStock = FirmwareAsset(

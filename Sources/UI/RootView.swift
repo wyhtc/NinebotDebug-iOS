@@ -39,6 +39,12 @@ struct RootView: View {
                     }
                     .disabled(!canWrite)
                     Button {
+                        model.requestWrite(.tftNosV42)
+                    } label: {
+                        writeLabel("TFT 氮气卡片 v42（迟滞版·推荐）", FirmwareCatalog.mzMixNosV42.fileName, symbol: "bolt.circle.fill")
+                    }
+                    .disabled(!canWrite)
+                    Button {
                         model.requestWrite(.tftNosV39)
                     } label: {
                         writeLabel("TFT 氮气探针 v39（不改信号）", FirmwareCatalog.mzMixNosV39Probe.fileName, symbol: "stethoscope")
