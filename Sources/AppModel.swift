@@ -528,13 +528,13 @@ final class AppModel: ObservableObject {
                 // 刷带解锁的灯效固件时固件会自己恢复，这里补发一次 F7 开启仍然安全（幂等），
                 // 实测刷完 v14 后速度又会卡在 25，所以无论刷之前是什么状态，
                 // 刷完重连后都主动补发一次 F7 开启（不支持 F7 的固件会静默失败）。
-                if autoDisplayCapAfterOTA || displayCapEnabled == true {
+                // 只有刷写前用户自己开着 F7 才恢复；不主动替用户解除 25 km/h 上限
+                if displayCapEnabled == true {
                     pendingDisplayCapRestore = true
                     displayCapEnabled = nil
-                    appendLog("[F7] 已安排：重连后自动开启显示修复（解除 25 km/h 上限）")
+                    appendLog("[F7] 刷写前显示修复为开启，重连后自动恢复")
                 } else {
                     displayCapEnabled = nil
-                    appendLog("[F7] 刷写后自动解除上限已关闭，不自动开启")
                 }
             } catch {
                 stage = "写入失败"
@@ -807,10 +807,6 @@ final class AppModel: ObservableObject {
     /// 刷写前 F7 是开启状态时记下，仪表重启并重新认证后自动重新开启
     @Published var pendingDisplayCapRestore = false
     /// 刷写后是否自动解除 25 km/h 上限（默认开；可在「关于」关闭）
-    @Published var autoDisplayCapAfterOTA: Bool =
-        UserDefaults.standard.object(forKey: "ninebot.autoDisplayCap") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(autoDisplayCapAfterOTA, forKey: "ninebot.autoDisplayCap") }
-    }
 
     /// 刷写后重新认证时，自动把 F7 显示修复恢复为开启
     func restoreDisplayCapIfNeeded() {
