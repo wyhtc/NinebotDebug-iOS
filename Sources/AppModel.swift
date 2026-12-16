@@ -1350,6 +1350,7 @@ enum WriteKind {
     case mz3TftEgg
     case tftPowerPanel
     case tftNosV47
+    case tftNosV49
     case tftStock
     case customDIS
     case customTFT
@@ -1395,6 +1396,19 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n刷入后才能在「MZ3 速度显示」里切换开关。"
+            )
+        case .tftNosV49:
+            let asset = FirmwareCatalog.mzMixNosV49
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "v47 的修复版。v47 里控制「条要不要画出来」的 two 个探测信号（boosting / status）返回的是寄存器残留值，\n"
+                    + "渲染链拿到的状态永远是垃圾数据，所以条被判定为无效、根本不上屏——\n"
+                    + "真机上看到的一两个像素抖动，就是这个假状态偶尔撞对一次的瞬间。\n\n"
+                    + "现在两个探测信号固定为 100 / 2（有效），进度仍按控制器 1:3 计时：\n"
+                    + "· 满把功率 > 5300W 开始消耗，掉到 5000W 以下立刻停止并开始充能\n"
+                    + "· 满 15 秒 → 充 45 秒；用 5 秒 → 只充 15 秒；用 1 秒 → 只充 3 秒\n\n"
+                    + "仅写入 TFT，不修改 DIS。"
             )
         case .tftNosV47:
             let asset = FirmwareCatalog.mzMixNosV47
@@ -1468,6 +1482,8 @@ enum WriteKind {
         case .disSpeed: return try FirmwareCatalog.load(FirmwareCatalog.speed(for: profile))
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
+        case .tftNosV49:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV49)
         case .tftNosV47:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV47)
         case .tftPowerPanel:

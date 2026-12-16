@@ -636,8 +636,14 @@ struct UpstreamReplicaView: View {
                         model.requestWrite(.tftPowerPanel)
                     }
                     .padding(.top, 10)
+                    UpOperationRow(title: "TFT 氮气卡片 v49",
+                                   subtitle: "修复状态信号 · 比例充能 · 推荐",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.tftNosV49)
+                    }
+                    .padding(.top, 10)
                     UpOperationRow(title: "TFT 氮气卡片 v47",
-                                   subtitle: "比例充能 · 松开即停",
+                                   subtitle: "旧版 · 状态信号未修复",
                                    enabled: model.authenticated) {
                         model.requestWrite(.tftNosV47)
                     }

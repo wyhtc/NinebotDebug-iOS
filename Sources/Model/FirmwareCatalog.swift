@@ -167,6 +167,15 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气卡片 v47", thirdParty: false
     )
 
+    /// v49：在 v47 的 1:3 比例充能基础上，修掉 0x16/0x22 两个探测信号返回寄存器残留值的 bug
+    /// （此前 status 恒为垃圾值，氮气卡被判定为无效状态，条永远画不出来）。
+    static let mzMixNosV49 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v49_blueEncrypt.bin",
+        sha256: "78bd82e762f485e455c1a993fdd9f12b9ad00ebcda58af26c0f493f1d2b9c2df",
+        plainSha256: "f4940f21937e4abbe32582fe0ce3e4a223c5a0503a52d954665188f0f3eb1efa",
+        size: 1796400, label: "TFT 氮气卡片 v49", thirdParty: false
+    )
+
     // MARK: 2.8.4 新增（第三方上传）
 
     static let nzmixStock = FirmwareAsset(
