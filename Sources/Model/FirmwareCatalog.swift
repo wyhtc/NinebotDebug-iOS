@@ -203,6 +203,17 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气卡片 v44（时间驱动）", thirdParty: false
     )
 
+    /// v45：修正 v38–v44 的致命存储错误。进度此前存在 [0x16]（nitrogen_boosting 槽位），
+    /// 而数据同步层每帧都会按 offset 直接覆盖它，导致算出的进度刚显示一格就被写回，
+    /// 表现为「跳 1-2 像素后回弹」。本版把 pct/phase/时间戳搬到 0x46/0x47/0x48/0x49
+    /// （boot_animation_mode 等仪表本地配置槽位，控制器从不上报，全镜像无代码读取）。
+    static let mzMixNosV45 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v45_blueEncrypt.bin",
+        sha256: "0111aafb98cf40f7b06559f201c65a1067eef5d6ca23628df650258f76c2309a",
+        plainSha256: "a55a8c8f6031c627cbaed3f880c9875e880ebb9c52b14cca90fa77333519b6b3",
+        size: 1796400, label: "TFT 氮气卡片 v45（存储修正）", thirdParty: false
+    )
+
     // MARK: 2.8.4 新增（第三方上传）
 
     static let nzmixStock = FirmwareAsset(

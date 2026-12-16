@@ -514,7 +514,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42, .tftNosV43, .tftNosV44:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42, .tftNosV43, .tftNosV44, .tftNosV45:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1300,6 +1300,7 @@ enum WriteKind {
     case tftNosV42
     case tftNosV43
     case tftNosV44
+    case tftNosV45
     case tftStock
     case customDIS
     case customTFT
@@ -1320,6 +1321,7 @@ enum WriteKind {
         case .tftNosV42: return "TFT 氮气卡片 v42"
         case .tftNosV43: return "TFT 氮气卡片 v43"
         case .tftNosV44: return "TFT 氮气卡片 v44"
+        case .tftNosV45: return "TFT 氮气卡片 v45"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1389,6 +1391,28 @@ enum WriteKind {
                     + "· 保持：> 5000W 继续消耗\n\n"
                     + "仿真：峰值 1 帧 + 稳态 5100W → 300 帧掉到 0；稳态 5050W 也能掉完；\n"
                     + "稳态 4900W 只掉一格就回充；日常单帧瞬冲 5300W 最多损失一格后回满。"
+            )
+        case .tftNosV45:
+            let asset = FirmwareCatalog.mzMixNosV45
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "本版修的是存储位置，不是判据，也不是阈值。\n\n"
+                    + "根因：v38–v44 一直把进度写在 [0x16]，而那是 nitrogen_boosting 的槽位，\n"
+                    + "数据同步层每帧都会按 offset 直接覆盖它。于是算好的进度刚被 UI 读走一格，\n"
+                    + "下一帧就被写回原值——这就是「跳 1-2 像素就回弹、开 1 秒回弹 3 秒」。\n"
+                    + "这也解释了为什么前四版无论怎么改阈值都没有任何区别。\n\n"
+                    + "本版改动：pct → 0x46，phase/魔数 → 0x47，时间戳 → 0x48/0x49。\n"
+                    + "这几个 offset 是 boot_animation_mode 等仪表本地配置槽位，控制器不上报，\n"
+                    + "整份镜像除信号表本身外没有任何代码读取它们。\n\n"
+                    + "行为：\n"
+                    + "· 进入：任意一帧 > 5300W\n"
+                    + "· 之后按 RTOS tick 推进，每 5 tick 扣 4%，约 13–15 秒走满整条\n"
+                    + "· 到 0 后转回充，每 5 tick +1%，约 50 秒回满\n"
+                    + "· 回充途中若再次 > 5300W 立即重新进入\n\n"
+                    + "仿真（3Hz 刷新 + 每帧覆盖 [0x16] 的真机条件）：\n"
+                    + "100→99→95→...→3→0 单调下降，无回弹；对照 v44 同条件为 100,99,100,96,100,96 循环。\n"
+                    + "日常 4700W 恒定 → 全程 100，不误触发。"
             )
         case .tftNosV44:
             let asset = FirmwareCatalog.mzMixNosV44
@@ -1477,6 +1501,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV43)
         case .tftNosV44:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV44)
+        case .tftNosV45:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV45)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:
