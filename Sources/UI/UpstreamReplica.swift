@@ -256,10 +256,16 @@ struct UpstreamReplicaView: View {
     }
 
     /// 从 Info.plist 读取，随每次构建自动更新（如 2.8.8.109 → 2.8.8）
+    /// 头部胶囊只显示版本号本身（如 2.9.0），不带 build
     static var appVersion: String {
-        let raw = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "\(raw) b\(build)"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+    }
+
+    /// 设置页里的完整版本（版本 + build），排查问题时用
+    static var fullVersion: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "\(v) b\(b)"
     }
 
     // MARK: 头部
@@ -844,7 +850,7 @@ struct UpSettingsSheet: View {
                         .preferredColorScheme(model.appearance.colorScheme)
                     }
 
-                    Text("版本 \(UpstreamReplicaView.appVersion)")
+                    Text("版本 \(UpstreamReplicaView.fullVersion)")
                         .font(.system(size: 11))
                         .foregroundStyle(Up.muted)
                         .padding(.top, 18)
