@@ -266,13 +266,6 @@ jobs:
           刷坏风险自担：仪表是整车主节点，写坏后大概率只能返修，没有独立救砖通道。
           EOF
 
-          # bash 3.2 + set -u 下空数组展开会报 unbound，统一落成文件用 --notes-file
-          if [ -f altstore/release-notes-ui.md ]; then
-            NOTES_FILE="altstore/release-notes-ui.md"
-          else
-            printf '%s\n' "$NOTE" > /tmp/release-notes.md
-            NOTES_FILE="/tmp/release-notes.md"
-          fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$TAG" --title "$TITLE" \
@@ -292,6 +285,14 @@ jobs:
         run: |
           set -euo pipefail
           NOTE="自动构建的未签名 IPA（版本与上游 Release 对齐，build ${BUILD}）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          cp "$IPA_NAME" "/tmp/$IPA_NAME"
+          # bash 3.2 + set -u 下空数组展开会报 unbound，统一落成文件用 --notes-file
+          if [ -f altstore/release-notes-ui.md ]; then
+            NOTES_FILE="altstore/release-notes-ui.md"
+          else
+            printf '%s\n' "$NOTE" > /tmp/release-notes.md
+            NOTES_FILE="/tmp/release-notes.md"
+          fi
           # 每个版本号只保留一条 Release：已存在就覆盖资产，不存在才新建
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # 清掉本 Release 里其它 .ipa 资产（旧命名遗留），保证只留一个包
@@ -301,7 +302,7 @@ jobs:
                 [ "$n" = "$IPA_NAME" ] && continue
                 case "$n" in *.ipa) gh release delete-asset "$TAG" "$n" --repo "$GITHUB_REPOSITORY" || true ;; esac
               done
-            gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" "/tmp/$IPA_NAME" --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$TAG" --title "$REL_NAME" --notes-file "$NOTES_FILE" --repo "$GITHUB_REPOSITORY"
             echo "已就地更新 Release ${TAG}：${IPA_NAME}"
           else
