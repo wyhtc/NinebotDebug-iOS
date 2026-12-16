@@ -514,7 +514,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42, .tftNosV43:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42, .tftNosV43, .tftNosV44:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1299,6 +1299,7 @@ enum WriteKind {
     case tftNosV39
     case tftNosV42
     case tftNosV43
+    case tftNosV44
     case tftStock
     case customDIS
     case customTFT
@@ -1318,6 +1319,7 @@ enum WriteKind {
         case .tftNosV39: return "TFT 氮气探针 v39"
         case .tftNosV42: return "TFT 氮气卡片 v42"
         case .tftNosV43: return "TFT 氮气卡片 v43"
+        case .tftNosV44: return "TFT 氮气卡片 v44"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1387,6 +1389,19 @@ enum WriteKind {
                     + "· 保持：> 5000W 继续消耗\n\n"
                     + "仿真：峰值 1 帧 + 稳态 5100W → 300 帧掉到 0；稳态 5050W 也能掉完；\n"
                     + "稳态 4900W 只掉一格就回充；日常单帧瞬冲 5300W 最多损失一格后回满。"
+            )
+        case .tftNosV44:
+            let asset = FirmwareCatalog.mzMixNosV44
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "改动本质：判据从「逐帧看功率」换成「触发一次就跑完」。\n\n"
+                    + "· 进入：任意一帧 > 5300W（氮气起手那一下，日常 4.7kW 峰值到不了）\n"
+                    + "· 之后：无条件按 RTOS tick 走完，每 5 个 tick 扣 4%，约 15 秒掉到 0\n"
+                    + "· 掉到 0 后转回充，每 5 个 tick 回 1%，约 50 秒回满\n\n"
+                    + "这样大电流引起的电压 sag（功率掉到 5000 以下）不会再打断消耗，\n"
+                    + "也不会再出现「跳一格就回弹」的来回抖动。\n\n"
+                    + "仿真：0.4Hz 与 10Hz 刷新都 15 秒整掉完；日常 4700W 恒定 100% 不动。"
             )
         case .tftNosV39:
             let asset = FirmwareCatalog.mzMixNosV39Probe
@@ -1460,6 +1475,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV42)
         case .tftNosV43:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV43)
+        case .tftNosV44:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV44)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:

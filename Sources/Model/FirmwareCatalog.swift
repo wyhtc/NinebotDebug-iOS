@@ -195,6 +195,14 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气卡片 v43（单帧进入）", thirdParty: false
     )
 
+    /// v44：时间驱动。触发一次后按 RTOS tick 无条件跑完，不再逐帧看功率。
+    static let mzMixNosV44 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v44_blueEncrypt.bin",
+        sha256: "3c4cb09d9de75de8bdbd34896da7b3cb00e1b675e364002468c08aa80a4fc1fd",
+        plainSha256: "d4e8626e1b8023886a1b55ec2065986cb8ecdb19e96cced13c2d8aa8477bd768",
+        size: 1796400, label: "TFT 氮气卡片 v44（时间驱动）", thirdParty: false
+    )
+
     // MARK: 2.8.4 新增（第三方上传）
 
     static let nzmixStock = FirmwareAsset(
