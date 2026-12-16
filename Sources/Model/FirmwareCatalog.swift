@@ -158,22 +158,15 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
     )
 
-    /// v47：按控制器自己的 1:3 计时节奏显示氮气。只存启动 tick 和消耗时长 d，
-    /// 充能进度 = 100 − 2(3d − e)/9（d 被约掉），松开油门即刻停止并开始充能。
-    static let mzMixNosV47 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v47_blueEncrypt.bin",
-        sha256: "ecd4b2b6f89b034e61ea8c33946908dc90c995f538788e41004e1913e9433756",
-        plainSha256: "18f0cb18a3904ac43f5d1da4f6b68de4c692a1acb39d74f76dceb952063d37c3",
-        size: 1796400, label: "TFT 氮气卡片 v47", thirdParty: false
-    )
-
-    /// v49：在 v47 的 1:3 比例充能基础上，修掉 0x16/0x22 两个探测信号返回寄存器残留值的 bug
-    /// （此前 status 恒为垃圾值，氮气卡被判定为无效状态，条永远画不出来）。
-    static let mzMixNosV49 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v49_blueEncrypt.bin",
-        sha256: "78bd82e762f485e455c1a993fdd9f12b9ad00ebcda58af26c0f493f1d2b9c2df",
-        plainSha256: "f4940f21937e4abbe32582fe0ce3e4a223c5a0503a52d954665188f0f3eb1efa",
-        size: 1796400, label: "TFT 氮气卡片 v49", thirdParty: false
+    /// v51：氮气卡片。v47/v49 的坑逐个修掉：
+    /// 1) 非氮气信号回填 ldrb（v49 漏了，所有 1 字节信号都返回 1）
+    /// 2) 功率单位自适应（读到 <200 视为 0.1kW，×100 后再比阈值）
+    /// 3) 再次满把时续接、不重置，条不再弹回满格
+    static let mzMixNosV51 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v51_blueEncrypt.bin",
+        sha256: "29c44edee65de3a93fa6f31fd6490e3d40515782f7ffb515bcbee2695dc3e903",
+        plainSha256: "1cf3bc3703248997d6128aa103e6a7049634b6f9e7b991da1534e131a465a80f",
+        size: 1796400, label: "TFT 氮气卡片 v51", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）
