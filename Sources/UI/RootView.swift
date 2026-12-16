@@ -39,6 +39,12 @@ struct RootView: View {
                     }
                     .disabled(!canWrite)
                     Button {
+                        model.requestWrite(.tftNosV43)
+                    } label: {
+                        writeLabel("TFT 氮气卡片 v43（单帧进入·推荐）", FirmwareCatalog.mzMixNosV43.fileName, symbol: "bolt.circle.fill")
+                    }
+                    .disabled(!canWrite)
+                    Button {
                         model.requestWrite(.tftNosV42)
                     } label: {
                         writeLabel("TFT 氮气卡片 v42（迟滞版·推荐）", FirmwareCatalog.mzMixNosV42.fileName, symbol: "bolt.circle.fill")

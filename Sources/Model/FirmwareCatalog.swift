@@ -185,6 +185,16 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气卡片 v42（迟滞版）", thirdParty: false
     )
 
+    /// v43：回到 v38 的单帧进入（不设连续帧门槛），只把「保持」线从 5200W 降到 5000W。
+    /// v42 的连续 3 帧判定会把真机上真实氮气的短峰值一并滤掉，导致完全不动；
+    /// 单帧进入 + 5000W 保持的组合下，日常单帧瞬冲最多只损失一格并回满，不会连续吞气。
+    static let mzMixNosV43 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v43_blueEncrypt.bin",
+        sha256: "86ba1c7869026461cc0299c662daf8ab2861cf034d4446b9f26d62f383b001dd",
+        plainSha256: "4ec5b16d986746df0169b514790c48cefb260df6b62666e8feca2e02024ac856",
+        size: 1796400, label: "TFT 氮气卡片 v43（单帧进入）", thirdParty: false
+    )
+
     // MARK: 2.8.4 新增（第三方上传）
 
     static let nzmixStock = FirmwareAsset(

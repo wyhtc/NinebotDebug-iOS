@@ -514,7 +514,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42, .tftNosV43:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1298,6 +1298,7 @@ enum WriteKind {
     case tftNosV38
     case tftNosV39
     case tftNosV42
+    case tftNosV43
     case tftStock
     case customDIS
     case customTFT
@@ -1316,6 +1317,7 @@ enum WriteKind {
         case .tftNosV38: return "TFT 氮气卡片 v38"
         case .tftNosV39: return "TFT 氮气探针 v39"
         case .tftNosV42: return "TFT 氮气卡片 v42"
+        case .tftNosV43: return "TFT 氮气卡片 v43"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1372,6 +1374,19 @@ enum WriteKind {
                     + "· 保持：> 5000W 就继续消耗（抵消大电流电压 sag，稳态 5.1kW 也能一路掉）\n\n"
                     + "仿真：100% → 0 用时 303 帧 ≈ 15.2s；冷却 45s 回满。\n"
                     + "日常满把 4.8kW 恒 100% 不动；单帧瞬冲 5.3kW 也不会误触发。"
+            )
+        case .tftNosV43:
+            let asset = FirmwareCatalog.mzMixNosV43
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "v38 的单帧进入 + 保持线 5200W → 5000W（只此一处改动）。\n\n"
+                    + "v42 加了「连续 3 帧 > 5200W」的防误触发门槛，结果把真机上真实氮气的\n"
+                    + "短峰值也一起滤掉了，表现为完全不动。本版回到单帧进入：\n"
+                    + "· 进入：任意一帧 > 5200W\n"
+                    + "· 保持：> 5000W 继续消耗\n\n"
+                    + "仿真：峰值 1 帧 + 稳态 5100W → 300 帧掉到 0；稳态 5050W 也能掉完；\n"
+                    + "稳态 4900W 只掉一格就回充；日常单帧瞬冲 5300W 最多损失一格后回满。"
             )
         case .tftNosV39:
             let asset = FirmwareCatalog.mzMixNosV39Probe
@@ -1443,6 +1458,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV39Probe)
         case .tftNosV42:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV42)
+        case .tftNosV43:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV43)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:
