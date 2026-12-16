@@ -514,7 +514,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1295,6 +1295,8 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
+    case tftNosV38
+    case tftNosV39
     case tftStock
     case customDIS
     case customTFT
@@ -1310,6 +1312,8 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
+        case .tftNosV38: return "TFT 氮气卡片 v38"
+        case .tftNosV39: return "TFT 氮气探针 v39"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1345,6 +1349,23 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
+            )
+        case .tftNosV38:
+            let asset = FirmwareCatalog.mzMixNosV38
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "v17 功率面板 + 原生 NOS 氮气卡片（100% → 消耗 → 冷却回充）\n"
+                    + "仿真基线：消耗 15s、冷却 45s、触发阈值 5200W\n\n"
+                    + "⚠️ 尚未真机验证。首次刷入建议先刷 v39 探针，确认仪表能正常启动后再刷本包。"
+            )
+        case .tftNosV39:
+            let asset = FirmwareCatalog.mzMixNosV39Probe
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "只验证「跳跃执行流」本身是否被固件接受：106 个信号返回值与原厂逐一对照零差异。\n"
+                    + "刷完界面与 v17 完全一致、不会出现氮气栏 —— 这是预期行为，不是没刷进去。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -1402,6 +1423,10 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
+        case .tftNosV38:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV38)
+        case .tftNosV39:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV39Probe)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:

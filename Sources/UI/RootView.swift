@@ -32,6 +32,18 @@ struct RootView: View {
                         writeLabel("TFT 功率面板 v17", FirmwareCatalog.mzMixPowerPanelV17.fileName, symbol: "gauge.with.dots.needle.67percent")
                     }
                     .disabled(!canWrite)
+                    Button {
+                        model.requestWrite(.tftNosV38)
+                    } label: {
+                        writeLabel("TFT 氮气卡片 v38", FirmwareCatalog.mzMixNosV38.fileName, symbol: "bolt.fill")
+                    }
+                    .disabled(!canWrite)
+                    Button {
+                        model.requestWrite(.tftNosV39)
+                    } label: {
+                        writeLabel("TFT 氮气探针 v39（不改信号）", FirmwareCatalog.mzMixNosV39Probe.fileName, symbol: "stethoscope")
+                    }
+                    .disabled(!canWrite)
                     throttleLightSection
                     extraSection
                 }

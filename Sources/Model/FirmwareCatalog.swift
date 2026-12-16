@@ -158,6 +158,23 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
     )
 
+    /// MZ MIX 2024 TFT 功率面板 + 氮气卡片（v38：接管 boosting / status / percentage 三个信号）
+    static let mzMixNosV38 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_nos_v38_blueEncrypt.bin",
+        sha256: "073f24ea19d8c6f280a30e3e7e732d75f351ab3798d793ee781de2717d909ac1",
+        plainSha256: "994f3f5c032d416cc2d532721591e9f1df603c0114678a9e1131b208e4ed68cb",
+        size: 1796400, label: "TFT 功率面板 + 氮气卡片 v38", thirdParty: false
+    )
+
+    /// 与 v38 同一跳板的空洞探针（v39）：绕道但原样返回，106 个信号零差异，
+    /// 用来单独验证「劫持信号读取路径」本身是否被固件接受，不产生任何功能变化。
+    static let mzMixNosV39Probe = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_probe_v39_blueEncrypt.bin",
+        sha256: "6913cd883fb20da51bfabe4ada713f5e8e0bb317d0959a49133399a8de40332e",
+        plainSha256: "4147b13ab01f9cc1de55101b97913c1d5ba5b767b34cdd0c294962c2195ee113",
+        size: 1796400, label: "TFT 氮气探针 v39（不改任何信号）", thirdParty: false
+    )
+
     // MARK: 2.8.4 新增（第三方上传）
 
     static let nzmixStock = FirmwareAsset(
