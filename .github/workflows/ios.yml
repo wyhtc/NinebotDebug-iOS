@@ -266,9 +266,12 @@ jobs:
           刷坏风险自担：仪表是整车主节点，写坏后大概率只能返修，没有独立救砖通道。
           EOF
 
-          NOTES_ARGS=(--notes "$NOTE")
+          # bash 3.2 + set -u 下空数组展开会报 unbound，统一落成文件用 --notes-file
           if [ -f altstore/release-notes-ui.md ]; then
-            NOTES_ARGS=(--notes-file altstore/release-notes-ui.md)
+            NOTES_FILE="altstore/release-notes-ui.md"
+          else
+            printf '%s\n' "$NOTE" > /tmp/release-notes.md
+            NOTES_FILE="/tmp/release-notes.md"
           fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
@@ -299,10 +302,10 @@ jobs:
                 case "$n" in *.ipa) gh release delete-asset "$TAG" "$n" --repo "$GITHUB_REPOSITORY" || true ;; esac
               done
             gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$TAG" --title "$REL_NAME" "${NOTES_ARGS[@]}" --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --title "$REL_NAME" --notes-file "$NOTES_FILE" --repo "$GITHUB_REPOSITORY"
             echo "已就地更新 Release ${TAG}：${IPA_NAME}"
           else
-            gh release create "$TAG" "$IPA_NAME" --title "$REL_NAME" "${NOTES_ARGS[@]}" --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" "$IPA_NAME" --title "$REL_NAME" --notes-file "$NOTES_FILE" --repo "$GITHUB_REPOSITORY"
             echo "已新建 Release ${TAG}：${IPA_NAME}"
           fi
 
