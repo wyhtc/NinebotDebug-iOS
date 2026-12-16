@@ -214,14 +214,15 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气卡片 v45（存储修正）", thirdParty: false
     )
 
-    /// v46：把进度改成「时间的纯函数」。不再每帧累加/相减，而是只记住起始时刻，
-    /// 每次渲染用 (now - start) 直接算出该显示多少。这样丢帧、时间戳跳变、
-    /// 长时间停放都不会累积误差，也不会出现「扣到 0 → 回充 → 又超阈值 → 又扣」的死循环。
-    static let mzMixNosV46 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v46_blueEncrypt.bin",
-        sha256: "9ae058394db85b9cad4b92fa82472a02de97fe041ea2a730517e44f433aa4ab1",
-        plainSha256: "3469198103d51810384ec4e8455ec87f072ba9ca4ac69e66469ed31fd8d20873",
-        size: 1796400, label: "TFT 氮气卡片 v46（纯函数）", thirdParty: false
+    /// v47：按控制器的真实计时模型重写。控制器自己是「消耗时长 : 充能时长 = 1 : 3」的固定比例，
+    /// 所以仪表只要记两个数：氮气启动时刻、消耗了多久（d），每次刷新用 (now-start-d) 现算充能进度。
+    /// 推导：回充时 pct = 100 - 2(3d-e)/9，e 是停止后经过的 tick，d 被约掉，不需要额外存。
+    /// 松开油门即刻停止消耗并转入充能，充能总时长 = 3d，用多少充多少，不做满 15 秒的硬计时。
+    static let mzMixNosV47 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v47_blueEncrypt.bin",
+        sha256: "ecd4b2b6f89b034e61ea8c33946908dc90c995f538788e41004e1913e9433756",
+        plainSha256: "18f0cb18a3904ac43f5d1da4f6b68de4c692a1acb39d74f76dceb952063d37c3",
+        size: 1796400, label: "TFT 氮气卡片 v47（比例充能）", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）

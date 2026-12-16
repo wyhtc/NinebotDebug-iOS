@@ -514,7 +514,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42, .tftNosV43, .tftNosV44, .tftNosV45, .tftNosV46:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42, .tftNosV43, .tftNosV44, .tftNosV45, .tftNosV47:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1301,7 +1301,7 @@ enum WriteKind {
     case tftNosV43
     case tftNosV44
     case tftNosV45
-    case tftNosV46
+    case tftNosV47
     case tftStock
     case customDIS
     case customTFT
@@ -1323,7 +1323,7 @@ enum WriteKind {
         case .tftNosV43: return "TFT 氮气卡片 v43"
         case .tftNosV44: return "TFT 氮气卡片 v44"
         case .tftNosV45: return "TFT 氮气卡片 v45"
-        case .tftNosV46: return "TFT 氮气卡片 v46"
+        case .tftNosV47: return "TFT 氮气卡片 v47"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1394,25 +1394,25 @@ enum WriteKind {
                     + "仿真：峰值 1 帧 + 稳态 5100W → 300 帧掉到 0；稳态 5050W 也能掉完；\n"
                     + "稳态 4900W 只掉一格就回充；日常单帧瞬冲 5300W 最多损失一格后回满。"
             )
-        case .tftNosV46:
-            let asset = FirmwareCatalog.mzMixNosV46
+        case .tftNosV47:
+            let asset = FirmwareCatalog.mzMixNosV47
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "架构变了：进度不再是「每帧加减一点」，而是时间的纯函数。\n"
-                    + "只记住 3 个状态字节：mode(0 待机 / 1 消耗 / 2 回充)、start(起始 tick)。\n"
-                    + "每次刷新用 (now - start) 现算进度，所以丢帧、跳变、久放都不会攒错。\n\n"
-                    + "曲线：15 秒线性掉到 0（每 3 个 tick 掉 2%），到 0 后每 5 个 tick 回 1%，\n"
-                    + "约 50 秒回满；回充中途功率又过 5300W 会立即从满格重新开始。\n\n"
+                    + "按控制器的真实计时模型改的：消耗时长与充能时长是 1 : 3 的固定比例，\n"
+                    + "所以仪表只记「什么时候开始用」和「用了多久(d)」，充能总时长就是 3d。\n\n"
+                    + "· 松开油门 = 立即停止消耗，当场转入充能（不再走满 15 秒）\n"
+                    + "· 用满 15 秒 → 充能 45 秒；用 5 秒 → 只充 15 秒；用 1 秒 → 只充 3 秒\n"
+                    + "· 充能中的百分比 = 100 − 2(3d − e)/9，e 是停手后经过的时间，d 被约掉\n"
+                    + "· 停止判据 5000W（进入 5300W），日常巡航 5050W 不会误停也不会重触发\n"
                     + "已仿真通过的边界：\n"
-                    + "· 满把 15 秒 → 100 单调到 0 → 回充到 100\n"
-                    + "· 中途松把 → 继续走完（不冻结、不跳变）\n"
-                    + "· 走完没松把 → 从 100 重新开始，不会卡在 0 抖动\n"
-                    + "· 断电重启（RAM 全零）→ 100\n"
-                    + "· tick 跨越 65535 回绕 → 进度连续\n"
-                    + "· 停放 2 小时后再骑 → 100，不会因时间戳变旧而误扣\n"
-                    + "· 0.5Hz 极低刷新 → 平滑下降，不跳格\n"
-                    + "· 日常 4700W / 5100W → 恒 100，不误触发"
+                    + "· 满把 15 秒 → 100 单调到 0 → 松手后 45 秒回满\n"
+                    + "· 满把 5 秒松手 → 67 起充 → 15 秒回满（比例正确）\n"
+                    + "· 满把 1 秒松手 → 93 起充 → 3 秒回满\n"
+                    + "· 中途松把 → 立即停，不会继续掉\n"
+                    + "· 充能中再满把 → 立刻从 100 重新开始\n"
+                    + "· 断电重启 / tick 跨 65535 回绕 / 停放 2 小时 / 0.5Hz 低刷新 → 全部正常\n"
+                    + "· 日常 4700W、5050W → 恒 100 不误触发"
             )
         case .tftNosV45:
             let asset = FirmwareCatalog.mzMixNosV45
@@ -1523,8 +1523,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV43)
         case .tftNosV44:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV44)
-        case .tftNosV46:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV46)
+        case .tftNosV47:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV47)
         case .tftNosV45:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV45)
         case .mz3TftEgg:
