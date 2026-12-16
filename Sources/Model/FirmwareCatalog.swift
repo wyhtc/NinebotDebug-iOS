@@ -214,6 +214,16 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气卡片 v45（存储修正）", thirdParty: false
     )
 
+    /// v46：把进度改成「时间的纯函数」。不再每帧累加/相减，而是只记住起始时刻，
+    /// 每次渲染用 (now - start) 直接算出该显示多少。这样丢帧、时间戳跳变、
+    /// 长时间停放都不会累积误差，也不会出现「扣到 0 → 回充 → 又超阈值 → 又扣」的死循环。
+    static let mzMixNosV46 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v46_blueEncrypt.bin",
+        sha256: "9ae058394db85b9cad4b92fa82472a02de97fe041ea2a730517e44f433aa4ab1",
+        plainSha256: "3469198103d51810384ec4e8455ec87f072ba9ca4ac69e66469ed31fd8d20873",
+        size: 1796400, label: "TFT 氮气卡片 v46（纯函数）", thirdParty: false
+    )
+
     // MARK: 2.8.4 新增（第三方上传）
 
     static let nzmixStock = FirmwareAsset(
