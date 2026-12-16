@@ -164,6 +164,7 @@ jobs:
             CHANNEL_NOTE=""
           fi
           TAG="${PREFIX}-v${MARKETING_VERSION}-b${BUILD}"
+          TITLE="$(printf '%s' "$PREFIX" | tr '[:lower:]' '[:upper:]') ${MARKETING_VERSION} build ${BUILD}"
           # 文件名带 build 号，方便区分装的是哪一版
           TEST_IPA="NinebotDebug-${MARKETING_VERSION}-b${BUILD}-unsigned.ipa"
           cp "$IPA_NAME" "/tmp/$TEST_IPA"
@@ -237,11 +238,11 @@ jobs:
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$TAG" --title "${PREFIX^^} ${MARKETING_VERSION} build ${BUILD}" \
+            gh release edit "$TAG" --title "$TITLE" \
               --notes-file /tmp/test-notes.md --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" "/tmp/$TEST_IPA" --prerelease \
-              --title "${PREFIX^^} ${MARKETING_VERSION} build ${BUILD}" \
+              --title "$TITLE" \
               --notes-file /tmp/test-notes.md --repo "$GITHUB_REPOSITORY"
           fi
           echo "预发布已发布：$TAG"
