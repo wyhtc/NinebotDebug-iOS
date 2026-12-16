@@ -89,7 +89,7 @@ struct UpDiagnosticsContent: View {
                 UpSmallButton(title: "开启") { model.setDisplayCap(true) }
                 UpSmallButton(title: "关闭") { model.setDisplayCap(false) }
             }
-            Text("只改 RAM，仪表重启后恢复关闭。")
+            Text("刷了带解锁的灯效固件：重启仪表自动恢复开启，点「关闭」只在本次上电有效。\n原厂固件：仅改内存，重启后恢复关闭。")
                 .font(.system(size: 11))
                 .foregroundStyle(Up.muted)
                 .padding(.top, 4)
@@ -173,7 +173,7 @@ struct UpDiagnosticsContent: View {
                 UpSmallButton(title: "读取油门") { model.readThrottleInputs() }
                 UpSmallButton(title: "重置") { model.resetThrottle() }
             }
-            Text("油门设置需先刷灯效固件 v13；写入后断电重启仪表。")
+            Text("油门设置需要先刷「灯效固件 v14」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。")
                 .font(.system(size: 11))
                 .foregroundStyle(Up.muted)
                 .padding(.top, 6)
