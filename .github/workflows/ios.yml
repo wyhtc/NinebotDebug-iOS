@@ -154,7 +154,8 @@ jobs:
         run: |
           set -euo pipefail
           # 分支决定通道：ui-* → uitest 通道（安卓风格界面预览），其余走 test 通道
-          BRANCH="${inputs.ref:-${GITHUB_REF#refs/heads/}}"
+          BRANCH="${{ inputs.ref }}"
+          [ -n "$BRANCH" ] || BRANCH="${GITHUB_REF#refs/heads/}"
           if [[ "$BRANCH" == ui-* ]]; then
             PREFIX="uitest"
             CHANNEL_NOTE="> 这是**安卓风格界面预览版**（${BRANCH} 分支）：界面按安卓端深色卡片布局复刻，功能与 test 通道一致，固件魔改内容相同。"
