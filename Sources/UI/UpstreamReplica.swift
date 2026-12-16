@@ -548,7 +548,7 @@ struct UpstreamReplicaView: View {
                     .padding(.top, 14)
 
                     UpOperationRow(title: "刷入灯效解锁 v5（本机魔改）",
-                                   subtitle: "25 解锁 + 固定 5700 W 基准 + 紫/黄 · 仅限 MzMix 2024 且电流匹配",
+                                   subtitle: "基于上游灯效 v14（Settings 版）魔改 · 25 解锁 + 固定 5700 W 基准 + 紫/黄 · 仅限 MzMix 2024 且电流匹配",
                                    enabled: model.authenticated) {
                         model.requestWrite(.lightingV5)
                     }

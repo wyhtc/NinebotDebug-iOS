@@ -458,7 +458,7 @@ final class AppModel: ObservableObject {
             confirm = ConfirmState(
                 title: "先核对参数：这条是魔改固件",
                 message: """
-                内置的【灯效解锁 v5】是按下面这台车实测标定的，请逐项对一遍：
+                内置的【灯效解锁 v5】是在上游灯效固件 v14（DIS_v601_v4_Lighting_BLE_v14_Settings，SHA d62ea687…）基础上魔改的，按下面这台车实测标定，请逐项对一遍：
 
                 · 车型：九号 MzMix 2024（MZMIX2024 仪表）
                 · 电压平台：76 V
