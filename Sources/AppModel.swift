@@ -1229,8 +1229,11 @@ final class AppModel: ObservableObject {
                 }
                 let remoteVersion = Self.versionFromTestTag(tag)
                 let remoteBuild = Self.buildFromTestTag(tag)
-                let newer = Self.versionNewer(remoteVersion, than: localVersion)
-                    || (remoteVersion == localVersion && remoteBuild > localBuild)
+                // 只按「三段版本号」提示：同版本换 build 不打扰（如 2.9.0 → 2.9.0.145 都不提示），
+                // 只有出现更高的正式版本段（2.9.1 这种）才提示
+                let localBase = Self.baseVersion(localVersion)
+                let remoteBase = Self.baseVersion(remoteVersion)
+                let newer = remoteBase != localBase && Self.versionNewer(remoteBase, than: localBase)
                 if newer {
                     // 同一个包只主动提示一次；tag 里带 build 号，出新包会再提示
                     let prompted = UserDefaults.standard.string(forKey: "ninebot.lastPromptedUpdate") ?? ""
@@ -1279,6 +1282,12 @@ final class AppModel: ObservableObject {
             }
         )
         appendLog("[UPDATE] 发现新测试版 \(tag)（当前 \(localVersion) b\(localBuild)）")
+    }
+
+    /// 只看前三段：2.9.0.145 -> 2.9.0
+    private static func baseVersion(_ v: String) -> String {
+        let parts = v.split(separator: ".")
+        return parts.prefix(3).joined(separator: ".")
     }
 
     /// 2.9.0.141 这种 4 段版本号逐段比较
