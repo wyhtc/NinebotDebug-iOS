@@ -554,7 +554,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV51:
+                case .tftStock, .customTFT, .tftPowerPanel:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1349,7 +1349,6 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
-    case tftNosV51
     case tftStock
     case customDIS
     case customTFT
@@ -1365,7 +1364,6 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
-        case .tftNosV51: return "TFT 氮气卡片 v51"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1395,19 +1393,6 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n刷入后才能在「MZ3 速度显示」里切换开关。"
-            )
-        case .tftNosV51:
-            let asset = FirmwareCatalog.mzMixNosV51
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "相对 v47/v49 改了三处：\n"
-                    + "· 非氮气信号恢复真实读取（v49 里所有 1 字节信号都返回 1）\n"
-                    + "· 功率单位自适应：读到 <200 视为 0.1kW，自动 ×100 再比阈值\n"
-                    + "· 再次满把时从上次的位置续接，不再弹回满格\n\n"
-                    + "进度仍按控制器 1:3 计时：满把功率 >5300W 开始消耗，掉到 5000W 以下立刻停止并开始充能；\n"
-                    + "满 15 秒 → 充 45 秒，用 5 秒 → 充 15 秒，用 1 秒 → 充 3 秒。\n\n"
-                    + "仅写入 TFT，不修改 DIS。实车显示效果尚未验证。"
             )
         case .tftPowerPanel:
             let asset = FirmwareCatalog.mzMixPowerPanelV17
@@ -1469,8 +1454,6 @@ enum WriteKind {
         case .disSpeed: return try FirmwareCatalog.load(FirmwareCatalog.speed(for: profile))
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
-        case .tftNosV51:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV51)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
         case .mz3TftEgg:

@@ -80,10 +80,10 @@ enum FirmwareCatalog {
     )
 
     static let disSpeed = FirmwareAsset(
-        fileName: "DIS_WMDLB25FKA0960_v601_speed.bin",
-        sha256: "896707acff852ba2c8902ad6c9b424690130e72b3b2f5094ea0f0b3939b99973",
-        plainSha256: "6864c13fe5e253f295b98e1db874fe0aff40a6f3b6c40a45636c937f0d159e66",
-        size: 385_024, label: "DIS 显示解锁（仅速度显示）", thirdParty: false
+        fileName: "DIS_v601_unlock25_funflag_v1.bin",
+        sha256: "caafab29cbff39ea586e4f017aa6f7c27b8d1751e7f0fed2eda5d6b23e48fa33",
+        plainSha256: "25310a20f3fffe46bea84f86ca2e6935f13c88497303f1af7ea72cbfa6268f28",
+        size: 385_024, label: "DIS 解锁25 + 氮气开关", thirdParty: false
     )
 
 
@@ -156,17 +156,6 @@ enum FirmwareCatalog {
         sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
         plainSha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
         size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
-    )
-
-    /// v51：氮气卡片。v47/v49 的坑逐个修掉：
-    /// 1) 非氮气信号回填 ldrb（v49 漏了，所有 1 字节信号都返回 1）
-    /// 2) 功率单位自适应（读到 <200 视为 0.1kW，×100 后再比阈值）
-    /// 3) 再次满把时续接、不重置，条不再弹回满格
-    static let mzMixNosV51 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v51_blueEncrypt.bin",
-        sha256: "29c44edee65de3a93fa6f31fd6490e3d40515782f7ffb515bcbee2695dc3e903",
-        plainSha256: "1cf3bc3703248997d6128aa103e6a7049634b6f9e7b991da1534e131a465a80f",
-        size: 1796400, label: "TFT 氮气卡片 v51", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）
