@@ -80,6 +80,14 @@ enum FirmwareCatalog {
     )
 
     static let disSpeed = FirmwareAsset(
+        fileName: "DIS_WMDLB25FKA0960_v601_speed.bin",
+        sha256: "896707acff852ba2c8902ad6c9b424690130e72b3b2f5094ea0f0b3939b99973",
+        plainSha256: "6864c13fe5e253f295b98e1db874fe0aff40a6f3b6c40a45636c937f0d159e66",
+        size: 385_024, label: "DIS 显示解锁（仅速度显示）", thirdParty: false
+    )
+
+    /// v601 解锁 25 + 27 个功能位放开（DIS 内数字配置项访问器全部返回 1），相对官方只差 112 字节。
+    static let disNitro = FirmwareAsset(
         fileName: "DIS_v601_unlock25_funflag_v1.bin",
         sha256: "caafab29cbff39ea586e4f017aa6f7c27b8d1751e7f0fed2eda5d6b23e48fa33",
         plainSha256: "25310a20f3fffe46bea84f86ca2e6935f13c88497303f1af7ea72cbfa6268f28",

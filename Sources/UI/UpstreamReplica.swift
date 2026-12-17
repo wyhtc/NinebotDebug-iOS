@@ -597,6 +597,14 @@ struct UpstreamReplicaView: View {
                     }
                     .padding(.top, 10)
                 }
+                if model.profile == .mzmix2024 {
+                    UpOperationRow(title: "写入解锁25 + 氮气开关",
+                                   subtitle: FirmwareCatalog.disNitro.fileName + " · 只放开 DIS 侧功能位，不改灯效",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.disNitro)
+                    }
+                    .padding(.top, 10)
+                }
                 if model.profile == .mz3_30 {
                     UpOperationRow(title: "写入 MZ3 可控速度显示固件",
                                    enabled: model.authenticated) {
