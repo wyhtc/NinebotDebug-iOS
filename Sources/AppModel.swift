@@ -513,7 +513,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV38, .tftNosV39, .tftNosV42, .tftNosV43, .tftNosV44, .tftNosV45, .tftNosV47:
+                case .tftStock, .customTFT, .tftPowerPanel:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1324,13 +1324,6 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
-    case tftNosV38
-    case tftNosV39
-    case tftNosV42
-    case tftNosV43
-    case tftNosV44
-    case tftNosV45
-    case tftNosV47
     case tftStock
     case customDIS
     case customTFT
@@ -1338,7 +1331,7 @@ enum WriteKind {
     var logTitle: String {
         switch self {
         case .disStock: return "DIS 原厂"
-        case .disSpeed: return "DIS 显示解锁"
+        case .disSpeed: return "DIS 解锁25+氮气开关"
         case .disRescue: return "DIS F2Z 救砖"
         case .nzmixBoost: return "NZMIX 加速爆闪"
         case .lightingFirmware: return "灯效固件 v14"
@@ -1346,13 +1339,6 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
-        case .tftNosV38: return "TFT 氮气卡片 v38"
-        case .tftNosV39: return "TFT 氮气探针 v39"
-        case .tftNosV42: return "TFT 氮气卡片 v42"
-        case .tftNosV43: return "TFT 氮气卡片 v43"
-        case .tftNosV44: return "TFT 氮气卡片 v44"
-        case .tftNosV45: return "TFT 氮气卡片 v45"
-        case .tftNosV47: return "TFT 氮气卡片 v47"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1388,103 +1374,6 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
-            )
-        case .tftNosV38:
-            let asset = FirmwareCatalog.mzMixNosV38
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "v17 功率面板 + 原生 NOS 氮气卡片（100% → 消耗 → 冷却回充）\n"
-                    + "阈值 5200W，进入后同样要求 5200W 以上才继续消耗。\n\n"
-                    + "✅ 已真机验证可正常启动、氮气栏正常出现。\n"
-                    + "⚠️ 实测氮气稳态约 5.1kW，会卡在 5200W 阈值线上，气条只跳一格就停 —— 建议直接用 v42。"
-            )
-        case .tftNosV42:
-            let asset = FirmwareCatalog.mzMixNosV42
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "在 v38 基础上把「进入」和「保持」拆开：\n"
-                    + "· 进入：连续 3 帧 > 5200W（滤掉起步/上坡单帧冲高，日常不误吞）\n"
-                    + "· 保持：> 5000W 就继续消耗（抵消大电流电压 sag，稳态 5.1kW 也能一路掉）\n\n"
-                    + "仿真：100% → 0 用时 303 帧 ≈ 15.2s；冷却 45s 回满。\n"
-                    + "日常满把 4.8kW 恒 100% 不动；单帧瞬冲 5.3kW 也不会误触发。"
-            )
-        case .tftNosV43:
-            let asset = FirmwareCatalog.mzMixNosV43
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "v38 的单帧进入 + 保持线 5200W → 5000W（只此一处改动）。\n\n"
-                    + "v42 加了「连续 3 帧 > 5200W」的防误触发门槛，结果把真机上真实氮气的\n"
-                    + "短峰值也一起滤掉了，表现为完全不动。本版回到单帧进入：\n"
-                    + "· 进入：任意一帧 > 5200W\n"
-                    + "· 保持：> 5000W 继续消耗\n\n"
-                    + "仿真：峰值 1 帧 + 稳态 5100W → 300 帧掉到 0；稳态 5050W 也能掉完；\n"
-                    + "稳态 4900W 只掉一格就回充；日常单帧瞬冲 5300W 最多损失一格后回满。"
-            )
-        case .tftNosV47:
-            let asset = FirmwareCatalog.mzMixNosV47
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "按控制器的真实计时模型改的：消耗时长与充能时长是 1 : 3 的固定比例，\n"
-                    + "所以仪表只记「什么时候开始用」和「用了多久(d)」，充能总时长就是 3d。\n\n"
-                    + "· 松开油门 = 立即停止消耗，当场转入充能（不再走满 15 秒）\n"
-                    + "· 用满 15 秒 → 充能 45 秒；用 5 秒 → 只充 15 秒；用 1 秒 → 只充 3 秒\n"
-                    + "· 充能中的百分比 = 100 − 2(3d − e)/9，e 是停手后经过的时间，d 被约掉\n"
-                    + "· 停止判据 5000W（进入 5300W），日常巡航 5050W 不会误停也不会重触发\n"
-                    + "已仿真通过的边界：\n"
-                    + "· 满把 15 秒 → 100 单调到 0 → 松手后 45 秒回满\n"
-                    + "· 满把 5 秒松手 → 67 起充 → 15 秒回满（比例正确）\n"
-                    + "· 满把 1 秒松手 → 93 起充 → 3 秒回满\n"
-                    + "· 中途松把 → 立即停，不会继续掉\n"
-                    + "· 充能中再满把 → 立刻从 100 重新开始\n"
-                    + "· 断电重启 / tick 跨 65535 回绕 / 停放 2 小时 / 0.5Hz 低刷新 → 全部正常\n"
-                    + "· 日常 4700W、5050W → 恒 100 不误触发"
-            )
-        case .tftNosV45:
-            let asset = FirmwareCatalog.mzMixNosV45
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "本版修的是存储位置，不是判据，也不是阈值。\n\n"
-                    + "根因：v38–v44 一直把进度写在 [0x16]，而那是 nitrogen_boosting 的槽位，\n"
-                    + "数据同步层每帧都会按 offset 直接覆盖它。于是算好的进度刚被 UI 读走一格，\n"
-                    + "下一帧就被写回原值——这就是「跳 1-2 像素就回弹、开 1 秒回弹 3 秒」。\n"
-                    + "这也解释了为什么前四版无论怎么改阈值都没有任何区别。\n\n"
-                    + "本版改动：pct → 0x46，phase/魔数 → 0x47，时间戳 → 0x48/0x49。\n"
-                    + "这几个 offset 是 boot_animation_mode 等仪表本地配置槽位，控制器不上报，\n"
-                    + "整份镜像除信号表本身外没有任何代码读取它们。\n\n"
-                    + "行为：\n"
-                    + "· 进入：任意一帧 > 5300W\n"
-                    + "· 之后按 RTOS tick 推进，每 5 tick 扣 4%，约 13–15 秒走满整条\n"
-                    + "· 到 0 后转回充，每 5 tick +1%，约 50 秒回满\n"
-                    + "· 回充途中若再次 > 5300W 立即重新进入\n\n"
-                    + "仿真（3Hz 刷新 + 每帧覆盖 [0x16] 的真机条件）：\n"
-                    + "100→99→95→...→3→0 单调下降，无回弹；对照 v44 同条件为 100,99,100,96,100,96 循环。\n"
-                    + "日常 4700W 恒定 → 全程 100，不误触发。"
-            )
-        case .tftNosV44:
-            let asset = FirmwareCatalog.mzMixNosV44
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "改动本质：判据从「逐帧看功率」换成「触发一次就跑完」。\n\n"
-                    + "· 进入：任意一帧 > 5300W（氮气起手那一下，日常 4.7kW 峰值到不了）\n"
-                    + "· 之后：无条件按 RTOS tick 走完，每 5 个 tick 扣 4%，约 15 秒掉到 0\n"
-                    + "· 掉到 0 后转回充，每 5 个 tick 回 1%，约 50 秒回满\n\n"
-                    + "这样大电流引起的电压 sag（功率掉到 5000 以下）不会再打断消耗，\n"
-                    + "也不会再出现「跳一格就回弹」的来回抖动。\n\n"
-                    + "仿真：0.4Hz 与 10Hz 刷新都 15 秒整掉完；日常 4700W 恒定 100% 不动。"
-            )
-        case .tftNosV39:
-            let asset = FirmwareCatalog.mzMixNosV39Probe
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "只验证「跳跃执行流」本身是否被固件接受：106 个信号返回值与原厂逐一对照零差异。\n"
-                    + "刷完界面与 v17 完全一致、不会出现氮气栏 —— 这是预期行为，不是没刷进去。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -1542,20 +1431,6 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
-        case .tftNosV38:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV38)
-        case .tftNosV39:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV39Probe)
-        case .tftNosV42:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV42)
-        case .tftNosV43:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV43)
-        case .tftNosV44:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV44)
-        case .tftNosV47:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV47)
-        case .tftNosV45:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV45)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:

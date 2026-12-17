@@ -237,7 +237,7 @@ enum WriteKind {
     var logTitle: String {
         switch self {
         case .disStock: return "DIS 原厂"
-        case .disSpeed: return "DIS 显示解锁"
+        case .disSpeed: return "DIS 解锁25+氮气开关"
         case .disRescue: return "DIS F2Z 救砖"
         case .nzmixBoost: return "NZMIX 加速爆闪"
         case .lightingFirmware: return "灯效固件 v14"

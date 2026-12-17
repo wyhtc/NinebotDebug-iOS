@@ -79,11 +79,13 @@ enum FirmwareCatalog {
         size: 385_024, label: "DIS 原厂 MZMIX2024", thirdParty: false
     )
 
+    /// v601 解速 25 + 27 个功能位放开（DIS 内嵌的数字配置项访问器全部返回 1）。
+    /// 相对官方只差 112 字节：4 处解速代码 + 108 字节功能位访问器 + CRC。
     static let disSpeed = FirmwareAsset(
-        fileName: "DIS_WMDLB25FKA0960_v601_speed.bin",
-        sha256: "896707acff852ba2c8902ad6c9b424690130e72b3b2f5094ea0f0b3939b99973",
-        plainSha256: "6864c13fe5e253f295b98e1db874fe0aff40a6f3b6c40a45636c937f0d159e66",
-        size: 385_024, label: "DIS 显示解锁（仅速度显示）", thirdParty: false
+        fileName: "DIS_v601_unlock25_funflag_v1.bin",
+        sha256: "caafab29cbff39ea586e4f017aa6f7c27b8d1751e7f0fed2eda5d6b23e48fa33",
+        plainSha256: "25310a20f3fffe46bea84f86ca2e6935f13c88497303f1af7ea72cbfa6268f28",
+        size: 385_024, label: "DIS 解锁25 + 氮气开关", thirdParty: false
     )
 
 
@@ -156,73 +158,6 @@ enum FirmwareCatalog {
         sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
         plainSha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
         size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
-    )
-
-    /// MZ MIX 2024 TFT 功率面板 + 氮气卡片（v38：接管 boosting / status / percentage 三个信号）
-    static let mzMixNosV38 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_nos_v38_blueEncrypt.bin",
-        sha256: "073f24ea19d8c6f280a30e3e7e732d75f351ab3798d793ee781de2717d909ac1",
-        plainSha256: "994f3f5c032d416cc2d532721591e9f1df603c0114678a9e1131b208e4ed68cb",
-        size: 1796400, label: "TFT 功率面板 + 氮气卡片 v38", thirdParty: false
-    )
-
-    /// 与 v38 同一跳板的空洞探针（v39）：绕道但原样返回，106 个信号零差异，
-    /// 用来单独验证「劫持信号读取路径」本身是否被固件接受，不产生任何功能变化。
-    static let mzMixNosV39Probe = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_probe_v39_blueEncrypt.bin",
-        sha256: "6913cd883fb20da51bfabe4ada713f5e8e0bb317d0959a49133399a8de40332e",
-        plainSha256: "4147b13ab01f9cc1de55101b97913c1d5ba5b767b34cdd0c294962c2195ee113",
-        size: 1796400, label: "TFT 氮气探针 v39（不改任何信号）", thirdParty: false
-    )
-
-    /// v42：在 v38 基础上把「进入」与「保持」拆开。
-    /// 进入仍需连续 3 帧 > 5200W（滤掉起步/上坡的单帧冲高，避免日常误吞），
-    /// 进入后只要 > 5000W 就继续消耗（抵消大电流下的电压 sag，稳态 5.1kW 也能一路掉）。
-    static let mzMixNosV42 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v42_blueEncrypt.bin",
-        sha256: "5eb6232aca6d85097ca2890ca7f2ecf883179e10ed4c17ffcebc891801eeb36f",
-        plainSha256: "33c70b277d7251335a23c2fcdfd5dc3193951531bb192391ab939fba18cc4e37",
-        size: 1796400, label: "TFT 氮气卡片 v42（迟滞版）", thirdParty: false
-    )
-
-    /// v43：回到 v38 的单帧进入（不设连续帧门槛），只把「保持」线从 5200W 降到 5000W。
-    /// v42 的连续 3 帧判定会把真机上真实氮气的短峰值一并滤掉，导致完全不动；
-    /// 单帧进入 + 5000W 保持的组合下，日常单帧瞬冲最多只损失一格并回满，不会连续吞气。
-    static let mzMixNosV43 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v43_blueEncrypt.bin",
-        sha256: "86ba1c7869026461cc0299c662daf8ab2861cf034d4446b9f26d62f383b001dd",
-        plainSha256: "4ec5b16d986746df0169b514790c48cefb260df6b62666e8feca2e02024ac856",
-        size: 1796400, label: "TFT 氮气卡片 v43（单帧进入）", thirdParty: false
-    )
-
-    /// v44：时间驱动。触发一次后按 RTOS tick 无条件跑完，不再逐帧看功率。
-    static let mzMixNosV44 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v44_blueEncrypt.bin",
-        sha256: "3c4cb09d9de75de8bdbd34896da7b3cb00e1b675e364002468c08aa80a4fc1fd",
-        plainSha256: "d4e8626e1b8023886a1b55ec2065986cb8ecdb19e96cced13c2d8aa8477bd768",
-        size: 1796400, label: "TFT 氮气卡片 v44（时间驱动）", thirdParty: false
-    )
-
-    /// v45：修正 v38–v44 的致命存储错误。进度此前存在 [0x16]（nitrogen_boosting 槽位），
-    /// 而数据同步层每帧都会按 offset 直接覆盖它，导致算出的进度刚显示一格就被写回，
-    /// 表现为「跳 1-2 像素后回弹」。本版把 pct/phase/时间戳搬到 0x46/0x47/0x48/0x49
-    /// （boot_animation_mode 等仪表本地配置槽位，控制器从不上报，全镜像无代码读取）。
-    static let mzMixNosV45 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v45_blueEncrypt.bin",
-        sha256: "0111aafb98cf40f7b06559f201c65a1067eef5d6ca23628df650258f76c2309a",
-        plainSha256: "a55a8c8f6031c627cbaed3f880c9875e880ebb9c52b14cca90fa77333519b6b3",
-        size: 1796400, label: "TFT 氮气卡片 v45（存储修正）", thirdParty: false
-    )
-
-    /// v47：按控制器的真实计时模型重写。控制器自己是「消耗时长 : 充能时长 = 1 : 3」的固定比例，
-    /// 所以仪表只要记两个数：氮气启动时刻、消耗了多久（d），每次刷新用 (now-start-d) 现算充能进度。
-    /// 推导：回充时 pct = 100 - 2(3d-e)/9，e 是停止后经过的 tick，d 被约掉，不需要额外存。
-    /// 松开油门即刻停止消耗并转入充能，充能总时长 = 3d，用多少充多少，不做满 15 秒的硬计时。
-    static let mzMixNosV47 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_nos_v47_blueEncrypt.bin",
-        sha256: "ecd4b2b6f89b034e61ea8c33946908dc90c995f538788e41004e1913e9433756",
-        plainSha256: "18f0cb18a3904ac43f5d1da4f6b68de4c692a1acb39d74f76dceb952063d37c3",
-        size: 1796400, label: "TFT 氮气卡片 v47（比例充能）", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）

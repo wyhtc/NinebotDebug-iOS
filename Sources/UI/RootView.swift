@@ -36,48 +36,6 @@ struct RootView: View {
                         writeLabel("TFT 功率面板 v17", FirmwareCatalog.mzMixPowerPanelV17.fileName, symbol: "gauge.with.dots.needle.67percent")
                     }
                     .disabled(!canWrite)
-                    Button {
-                        model.requestWrite(.tftNosV38)
-                    } label: {
-                        writeLabel("TFT 氮气卡片 v38", FirmwareCatalog.mzMixNosV38.fileName, symbol: "bolt.fill")
-                    }
-                    .disabled(!canWrite)
-                    Button {
-                        model.requestWrite(.tftNosV45)
-                    } label: {
-                        writeLabel("TFT 氮气卡片 v45（存储修正·推荐）", FirmwareCatalog.mzMixNosV45.fileName, symbol: "checkmark.seal.fill")
-                    }
-                    .disabled(!canWrite)
-                    Button {
-                        model.requestWrite(.tftNosV47)
-                    } label: {
-                        writeLabel("TFT 氮气卡片 v47（比例充能·推荐）", FirmwareCatalog.mzMixNosV47.fileName, symbol: "chart.bar.fill")
-                    }
-                    .disabled(!canWrite)
-                    Button {
-                        model.requestWrite(.tftNosV44)
-                    } label: {
-                        writeLabel("TFT 氮气卡片 v44（时间驱动）", FirmwareCatalog.mzMixNosV44.fileName, symbol: "timer")
-                    }
-                    .disabled(!canWrite)
-                    Button {
-                        model.requestWrite(.tftNosV43)
-                    } label: {
-                        writeLabel("TFT 氮气卡片 v43（单帧进入·推荐）", FirmwareCatalog.mzMixNosV43.fileName, symbol: "bolt.circle.fill")
-                    }
-                    .disabled(!canWrite)
-                    Button {
-                        model.requestWrite(.tftNosV42)
-                    } label: {
-                        writeLabel("TFT 氮气卡片 v42（迟滞版·推荐）", FirmwareCatalog.mzMixNosV42.fileName, symbol: "bolt.circle.fill")
-                    }
-                    .disabled(!canWrite)
-                    Button {
-                        model.requestWrite(.tftNosV39)
-                    } label: {
-                        writeLabel("TFT 氮气探针 v39（不改信号）", FirmwareCatalog.mzMixNosV39Probe.fileName, symbol: "stethoscope")
-                    }
-                    .disabled(!canWrite)
                     throttleLightSection
                     extraSection
                 }
