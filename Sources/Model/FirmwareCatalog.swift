@@ -162,6 +162,15 @@ enum FirmwareCatalog {
     /// MZ MIX 2024 氮气槽动效包：基于 v17 功率面板底包，只加 1 个跳板 + 154 字节洞代码。
     /// 状态机：满槽且功率 > 4500W 进入释放，> 3000W 维持（每 2 次刷新 -4%），
     /// 松油门（≤3000W）当帧停扣并回充，扣空后冷却 30 次刷新再回充。
+    /// MZ MIX 2024 氮气诊断探针：v17 功率面板底包，每次读取 0x3B 就把百分比 +7%（到 100 归零）。
+    /// 用途：判断屏幕到底会不会周期性来读氮气百分比——数字在跳 = 有驱动，钉死 = 只读一次。
+    static let mzMixNosProbeV53P = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_probe_v53p.bin",
+        sha256: "4b36f79fd3498175af9c17c23a58300e8b22a59372b4bbda48e272eb4d7940e5",
+        plainSha256: "02c7e462951d2eb352f02067543c7d268be5492b1e4fb9a49ad592391a3b4143",
+        size: 1796400, label: "TFT 氮气诊断探针 v53p（数字跳=有驱动）", thirdParty: false
+    )
+
     static let mzMixNosV55 = FirmwareAsset(
         fileName: "TFT_MzMix_v341_nos_anim_v55.bin",
         sha256: "18abfebca05588dbd115a7865f3bb1bf294c394cb46c66cd777b2f914bd330ba",
