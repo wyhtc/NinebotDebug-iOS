@@ -554,7 +554,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV55:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1342,7 +1342,6 @@ final class AppModel: ObservableObject {
 enum WriteKind {
     case disStock
     case disSpeed
-    case disNitro
     case disRescue
     case nzmixBoost
     case lightingFirmware
@@ -1350,6 +1349,7 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
+    case tftNosV55
     case tftStock
     case customDIS
     case customTFT
@@ -1358,7 +1358,6 @@ enum WriteKind {
         switch self {
         case .disStock: return "DIS 原厂"
         case .disSpeed: return "DIS 显示解锁"
-        case .disNitro: return "DIS 解锁25+氮气开关"
         case .disRescue: return "DIS F2Z 救砖"
         case .nzmixBoost: return "NZMIX 加速爆闪"
         case .lightingFirmware: return "灯效固件 v14"
@@ -1366,6 +1365,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
+        case .tftNosV55: return "TFT 氮气槽 v55"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1390,14 +1390,6 @@ enum WriteKind {
                 message: "\(asset.fileName)\nsize \(asset.size)\n\(asset.thirdParty ? "⚠️ 第三方用户上传固件，请自行确认来源。\n" : "")"
                     + "只改写显示/限速相关数据，需自行承担合规与安全风险。"
             )
-        case .disNitro:
-            let asset = FirmwareCatalog.disNitro
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "只放开 DIS 侧的功能位（27 个访问器一律返回 1），不动灯效配置。\n"
-                    + "用于验证 MzMix 2024 不显示氮气加速是否由 DIS 闸门导致。"
-            )
         case .mz3SpeedToggleFirmware:
             let asset = FirmwareCatalog.mz3SpeedToggle
             return Description(
@@ -1409,6 +1401,15 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
+            )
+        case .tftNosV55:
+            let asset = FirmwareCatalog.mzMixNosV55
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "在 v17 功率面板基础上加的氮气槽动效：满槽 + 功率 > 4500W 开始释放，\n"
+                    + "每 2 次刷新 -4%；松油门（≤3000W）立即停扣并回充；扣空后冷却 30 次刷新再回充。\n"
+                    + "只改 TFT（0x03），不动 DIS。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -1462,11 +1463,12 @@ enum WriteKind {
         switch self {
         case .disStock: return try FirmwareCatalog.load(FirmwareCatalog.stock(for: profile))
         case .disSpeed: return try FirmwareCatalog.load(FirmwareCatalog.speed(for: profile))
-        case .disNitro: return try FirmwareCatalog.load(FirmwareCatalog.disNitro)
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
+        case .tftNosV55:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV55)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:

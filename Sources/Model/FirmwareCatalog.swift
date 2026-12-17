@@ -86,13 +86,6 @@ enum FirmwareCatalog {
         size: 385_024, label: "DIS 显示解锁（仅速度显示）", thirdParty: false
     )
 
-    /// v601 解锁 25 + 27 个功能位放开（DIS 内数字配置项访问器全部返回 1），相对官方只差 112 字节。
-    static let disNitro = FirmwareAsset(
-        fileName: "DIS_v601_unlock25_funflag_v1.bin",
-        sha256: "caafab29cbff39ea586e4f017aa6f7c27b8d1751e7f0fed2eda5d6b23e48fa33",
-        plainSha256: "25310a20f3fffe46bea84f86ca2e6935f13c88497303f1af7ea72cbfa6268f28",
-        size: 385_024, label: "DIS 解锁25 + 氮气开关", thirdParty: false
-    )
 
 
 
@@ -164,6 +157,16 @@ enum FirmwareCatalog {
         sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
         plainSha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
         size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
+    )
+
+    /// MZ MIX 2024 氮气槽动效包：基于 v17 功率面板底包，只加 1 个跳板 + 154 字节洞代码。
+    /// 状态机：满槽且功率 > 4500W 进入释放，> 3000W 维持（每 2 次刷新 -4%），
+    /// 松油门（≤3000W）当帧停扣并回充，扣空后冷却 30 次刷新再回充。
+    static let mzMixNosV55 = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_anim_v55.bin",
+        sha256: "18abfebca05588dbd115a7865f3bb1bf294c394cb46c66cd777b2f914bd330ba",
+        plainSha256: "1acc848c8096fa890606d3d293d58d019923fd4094d89eed72954ced2ffccac5",
+        size: 1796400, label: "TFT 氮气槽 v55（功率面板 + 动效）", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）
