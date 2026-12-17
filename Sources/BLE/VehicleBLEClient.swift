@@ -193,8 +193,18 @@ final class VehicleBLEClient: NSObject {
 
     // MARK: - 连接
 
+    /// 同一台车已经在连/已连接时，不再重复 teardown（否则会把刚建立的会话打断）
+    private func isConnectionActive(for id: UUID) -> Bool {
+        guard let p = peripheral, p.identifier == id else { return false }
+        return connected || p.state == .connecting || p.state == .connected
+    }
+
     func connect(_ hit: ScanHit) {
         queue.async {
+            if self.isConnectionActive(for: hit.id) {
+                self.emitLog("[BLE] 已在连接该设备，忽略重复连接")
+                return
+            }
             self.finishScan()
             self.teardown(reason: nil)
             self.deviceName = hit.name
@@ -212,6 +222,10 @@ final class VehicleBLEClient: NSObject {
     /// 绕过扫描，直接用系统记住的 UUID 重连（车不广播时唯一的办法）。
     func connectKnown(id: UUID, name: String) {
         queue.async {
+            if self.isConnectionActive(for: id) {
+                self.emitLog("[BLE] 已在连接该设备，忽略重复连接")
+                return
+            }
             self.finishScan()
             self.teardown(reason: nil)
             let known = self.central.retrievePeripherals(withIdentifiers: [id])
