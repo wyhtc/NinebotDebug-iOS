@@ -554,7 +554,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftNosV55, .tftNosProbe:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftNosPT:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -1349,9 +1349,7 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
-    case tftNosProbe
     case tftNosPT
-    case tftNosV55
     case tftStock
     case customDIS
     case customTFT
@@ -1367,9 +1365,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
-        case .tftNosProbe: return "TFT NOS 探针 v53p"
         case .tftNosPT: return "TFT 氮气槽 v56（直通）"
-        case .tftNosV55: return "TFT 氮气槽 v55"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1413,24 +1409,6 @@ enum WriteKind {
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
                     + "不改数据，只把状态 1 映射成 2 让百分比进入渲染分支，百分比原样透传。\n"
                     + "如果车上云盒真把氮气属性推给了屏幕，这版就会显示真实数值（app 里看到多少，屏上就是多少）。"
-            )
-        case .tftNosV55:
-            let asset = FirmwareCatalog.mzMixNosV55
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "在 v17 功率面板基础上加的氮气槽动效：满槽 + 功率 > 4500W 开始释放，\n"
-                    + "每 2 次刷新 -4%；松油门（≤3000W）立即停扣并回充；扣空后冷却 30 次刷新再回充。\n"
-                    + "只改 TFT（0x03），不动 DIS。"
-            )
-        case .tftNosProbe:
-            let asset = FirmwareCatalog.mzMixNosProbeV53P
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "诊断用：每读一次氮气百分比就 +7%，到 100 回 0。\n"
-                    + "刷完盯着槽看 10 秒：数字在跳 → 屏幕会周期性读该字段；钉死不动 → 只读过一次。\n"
-                    + "只改 TFT（0x03），不动 DIS，可随时用 v56 / v55 / 原厂覆盖回去。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -1490,10 +1468,6 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
         case .tftNosPT:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosPTV56)
-        case .tftNosV55:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV55)
-        case .tftNosProbe:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosProbeV53P)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:
