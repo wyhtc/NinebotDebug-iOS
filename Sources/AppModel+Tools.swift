@@ -224,6 +224,7 @@ extension AppModel {
 enum WriteKind {
     case disStock
     case disSpeed
+    case disNitro
     case disRescue
     case nzmixBoost
     case lightingFirmware
@@ -238,7 +239,8 @@ enum WriteKind {
     var logTitle: String {
         switch self {
         case .disStock: return "DIS 原厂"
-        case .disSpeed: return "DIS 解锁25+氮气开关"
+        case .disSpeed: return "DIS 显示解锁"
+        case .disNitro: return "DIS 解锁25+氮气开关"
         case .disRescue: return "DIS F2Z 救砖"
         case .nzmixBoost: return "NZMIX 加速爆闪"
         case .lightingFirmware: return "灯效固件 v14"
@@ -269,6 +271,14 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\(asset.thirdParty ? "⚠️ 第三方用户上传固件，请自行确认来源。\n" : "")"
                     + "只改写显示/限速相关数据，需自行承担合规与安全风险。"
+            )
+        case .disNitro:
+            let asset = FirmwareCatalog.disNitro
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "只放开 DIS 侧的功能位（27 个访问器一律返回 1），不动灯效配置。\n"
+                    + "用于验证 MzMix 2024 不显示氮气加速是否由 DIS 闸门导致。"
             )
         case .mz3SpeedToggleFirmware:
             let asset = FirmwareCatalog.mz3SpeedToggle
@@ -334,6 +344,7 @@ enum WriteKind {
         switch self {
         case .disStock: return try FirmwareCatalog.load(FirmwareCatalog.stock(for: profile))
         case .disSpeed: return try FirmwareCatalog.load(FirmwareCatalog.speed(for: profile))
+        case .disNitro: return try FirmwareCatalog.load(FirmwareCatalog.disNitro)
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:

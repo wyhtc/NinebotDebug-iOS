@@ -372,6 +372,15 @@ struct RootView: View {
 
                 if model.profile == .mzmix2024 {
                     Button {
+                        model.requestWrite(.disNitro)
+                    } label: {
+                        writeLabel("写入解锁25 + 氮气开关",
+                                   "只放开 DIS 侧功能位，不改灯效",
+                                   symbol: "poweron")
+                    }
+                    .disabled(!canWrite)
+
+                    Button {
                         model.requestWrite(.lightingFirmware)
                     } label: {
                         writeLabel("写入灯效固件 v14", lightingStatusText(model), symbol: "lightbulb.led")
