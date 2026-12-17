@@ -1352,7 +1352,6 @@ enum WriteKind {
     case tftNosProbe
     case tftNosPT
     case tftNosV55
-    case tftNosProbe
     case tftStock
     case customDIS
     case customTFT
@@ -1371,7 +1370,6 @@ enum WriteKind {
         case .tftNosProbe: return "TFT NOS 探针 v53p"
         case .tftNosPT: return "TFT 氮气槽 v56（直通）"
         case .tftNosV55: return "TFT 氮气槽 v55"
-        case .tftNosProbe: return "TFT 氮气诊断探针 v53p"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1408,14 +1406,6 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
             )
-        case .tftNosProbe:
-            let asset = FirmwareCatalog.mzMixNosProbeV53P
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "诊断用：每次读取氮气百分比就 +7%，到 100 回 0。\n"
-                    + "刷完盯着 NOS 那块看：数字会跳 = 屏幕在周期性读该字段；纹丝不动 = 只读过一次。"
-            )
         case .tftNosPT:
             let asset = FirmwareCatalog.mzMixNosPTV56
             return Description(
@@ -1438,10 +1428,9 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "诊断用：每次刷新把氮气百分比 +7%%，刷成后盯着槽看 10 秒。\n"
-                    + "数字在跳 → 屏幕会周期性读，继续刷 v55；\n"
-                    + "钉死不动 → 只读一次，动效得换驱动方式。\n"
-                    + "只改 TFT（0x03），不动 DIS，可随时用 v55 或原厂覆盖回去。"
+                    + "诊断用：每读一次氮气百分比就 +7%，到 100 回 0。\n"
+                    + "刷完盯着槽看 10 秒：数字在跳 → 屏幕会周期性读该字段；钉死不动 → 只读过一次。\n"
+                    + "只改 TFT（0x03），不动 DIS，可随时用 v56 / v55 / 原厂覆盖回去。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -1499,8 +1488,6 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
-        case .tftNosProbe:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosProbeV53P)
         case .tftNosPT:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosPTV56)
         case .tftNosV55:

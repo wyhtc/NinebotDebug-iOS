@@ -653,13 +653,6 @@ struct UpstreamReplicaView: View {
                         model.requestWrite(.tftNosPT)
                     }
                     .padding(.top, 10)
-
-                    UpOperationRow(title: "TFT NOS 探针 v53p（诊断）",
-                                   subtitle: FirmwareCatalog.mzMixNosProbeV53P.fileName + " · 数字会跳=读取有周期",
-                                   enabled: model.authenticated) {
-                        model.requestWrite(.tftNosProbe)
-                    }
-                    .padding(.top, 10)
                 }
                 if model.profile == .mzmix2024 {
                     UpOperationRow(title: "TFT 氮气槽 v55（功率面板 + 动效）",
