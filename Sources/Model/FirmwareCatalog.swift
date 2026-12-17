@@ -171,6 +171,23 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气诊断探针 v53p（数字跳=有驱动）", thirdParty: false
     )
 
+    /// 诊断探针：每次读 0x3B 就 +7%，到 100 回 0。用来判断屏幕到底有没有周期性地读氮气字段。
+    static let mzMixNosProbeV53P = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_probe_v53p.bin",
+        sha256: "4b36f79fd3498175af9c17c23a58300e8b22a59372b4bbda48e272eb4d7940e5",
+        plainSha256: "02c7e462951d2eb352f02067543c7d268be5492b1e4fb9a49ad592391a3b4143",
+        size: 1796400, label: "TFT NOS 探针 v53p（诊断）", thirdParty: false
+    )
+
+    /// 直通真实数据：0x22 非 0 一律映射成 2（让百分比进入渲染分支），0x3B 原样透传。
+    /// 车上云盒/VCU 推送的氮气属性如果真到了屏幕，这一版就会显示真实百分比。
+    static let mzMixNosPTV56 = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_pt_v56.bin",
+        sha256: "5d82fa227b55fa23414f05784c6d69bc64828da1b0e3f136c6564f90932e6a2f",
+        plainSha256: "50b3d9755d74e6f7293efef936a1d47216a036da3ee33478dcde70b9a7c77c7b",
+        size: 1796400, label: "TFT 氮气槽 v56（直通真实数据）", thirdParty: false
+    )
+
     static let mzMixNosV55 = FirmwareAsset(
         fileName: "TFT_MzMix_v341_nos_anim_v55.bin",
         sha256: "18abfebca05588dbd115a7865f3bb1bf294c394cb46c66cd777b2f914bd330ba",

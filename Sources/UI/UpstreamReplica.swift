@@ -647,6 +647,21 @@ struct UpstreamReplicaView: View {
                     .padding(.top, 10)
                 }
                 if model.profile == .mzmix2024 {
+                    UpOperationRow(title: "TFT 氮气槽 v56（直通真实数据）",
+                                   subtitle: FirmwareCatalog.mzMixNosPTV56.fileName + " · 先刷这个，看屏上有没有真实数值",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.tftNosPT)
+                    }
+                    .padding(.top, 10)
+
+                    UpOperationRow(title: "TFT NOS 探针 v53p（诊断）",
+                                   subtitle: FirmwareCatalog.mzMixNosProbeV53P.fileName + " · 数字会跳=读取有周期",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.tftNosProbe)
+                    }
+                    .padding(.top, 10)
+                }
+                if model.profile == .mzmix2024 {
                     UpOperationRow(title: "TFT 氮气槽 v55（功率面板 + 动效）",
                                    subtitle: FirmwareCatalog.mzMixNosV55.fileName + " · 松油门即停并回充",
                                    enabled: model.authenticated) {
