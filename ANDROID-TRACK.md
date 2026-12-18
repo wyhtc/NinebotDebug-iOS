@@ -75,3 +75,35 @@ git push origin android-track
 - 本分支不经过 iOS 上游评审，固件与清单由本仓库自行保证一致性；每次出包前
   `scripts/preflight.sh` 会逐字节校验全部固件。
 - 刷固件前先在 App 里跑协议自检、确认仪表供电稳定。
+
+## 魔改 R4：在官方 R4 上叠加自用灯效 v5
+
+自用灯效 v5（`DIS_v601_v4_Lighting_BLE_v14_unlock25_v5`）是基于 **v14 Settings**（配
+TFT v17）改的，只动了 53 个字节：紫色爆闪配色（`ff69b4` 热粉 → `992abd` 紫 /
+`fefa41` 黄）和几个标志位。安卓 v2.9.1 的 R4 改了 418 字节，全是新增菜单代码。
+
+两者偏移**零冲突**，所以可以直接叠加，得到"魔改 R4"：
+
+| 版本 | 基线 | 配对的 TFT | 说明 |
+|---|---|---|---|
+| 官方 R4 | v14 Settings + 418B 新增代码 | v19.4 | 安卓官方组合 |
+| 魔改 R4 v5 | 官方 R4 + v5 的 53B | v19.4 | 自用配色 + 解 25 |
+
+重建步骤（明文层面叠加，再用 C 实现加密）：
+
+```bash
+# v14s = 官方 v14 Settings 明文，r4 = 官方 R4 明文，v5 = 自用 v5 明文
+python3 - <<'PY'
+A=open('v14s.fw','rb').read(); V=open('v5.fw','rb').read(); R=bytearray(open('r4.fw','rb').read())
+offs=[i for i in range(0x14,len(A)) if V[i]!=A[i]]          # 跳过 0x10 起的包标识
+assert not [i for i in offs if R[i]!=A[i]], "与 R4 有冲突，需人工比对"
+for i in offs: R[i]=V[i]
+open('magic_r4.fw','wb').write(R)
+PY
+/tmp/tea_encrypt magic_r4.fw magic_r4.bin   # 加密包 SHA-256 c7367ccc…41441
+```
+
+当前内置版本：加密包 `c7367ccc9eb3fd906843b7a2e6b4d295093dd8b59cdf44d7f1e94ab5af941441`，
+明文 `5fd65b2c83774833bbe486a6bf72265e49d6977c45f99a1a593a1b3ee4ab1105`。
+
+风险：R4 的新增菜单代码会读写同一份配置结构，叠加后颜色/标志的实际表现**未实车验证**。

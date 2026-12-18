@@ -116,6 +116,15 @@ enum FirmwareCatalog {
         size: 392968, label: "灯效固件 v14 TFT R4（DIS v601）", thirdParty: false
     )
 
+    /// 自用魔改 R4：以官方 v14 TFT R4 为基底，叠加灯效 v5 的 53 字节改动
+    /// （紫色爆闪配色 + 解 25 等）。与官方 R4 的改动零冲突，新生包见 ANDROID-TRACK.md。
+    static let lightingFirmwareMagicR4 = FirmwareAsset(
+        fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_TFT_R4_unlock25_v5_blueEncrypt.bin",
+        sha256: "c7367ccc9eb3fd906843b7a2e6b4d295093dd8b59cdf44d7f1e94ab5af941441",
+        plainSha256: "5fd65b2c83774833bbe486a6bf72265e49d6977c45f99a1a593a1b3ee4ab1105",
+        size: 392968, label: "魔改 R4（紫闪+解25）v5", thirdParty: true
+    )
+
     /// v14 Settings（2.9.0 世代，配 TFT v17）：已被 TFT R4 版取代，保留在包里用于回滚旧组合。
     static let lightingFirmwareV14Legacy = FirmwareAsset(
         fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_blueEncrypt.bin",

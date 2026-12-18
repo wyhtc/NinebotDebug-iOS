@@ -384,6 +384,13 @@ struct RootView: View {
                         writeLabel("写入灯效固件 v14 TFT R4", lightingStatusText(model), symbol: "lightbulb.led")
                     }
                     .disabled(!canWrite)
+
+                    Button {
+                        model.requestWrite(.lightingFirmwareMagic)
+                    } label: {
+                        writeLabel("写入魔改 R4（紫闪+解25）v5", "自用改版 · 配 TFT v19.4", symbol: "wand.and.stars")
+                    }
+                    .disabled(!canWrite)
                 }
 
                 if model.profile == .f2z110 {
