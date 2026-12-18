@@ -171,20 +171,13 @@ enum FirmwareCatalog {
         size: 1796400, label: "TFT 氮气诊断探针 v53p（数字跳=有驱动）", thirdParty: false
     )
 
-    /// 直通真实数据：0x22 非 0 一律映射成 2（让百分比进入渲染分支），0x3B 原样透传。
-    /// 车上云盒/VCU 推送的氮气属性如果真到了屏幕，这一版就会显示真实百分比。
-    static let mzMixNosPTV56 = FirmwareAsset(
-        fileName: "TFT_MzMix_v341_nos_pt_v56.bin",
-        sha256: "5d82fa227b55fa23414f05784c6d69bc64828da1b0e3f136c6564f90932e6a2f",
-        plainSha256: "50b3d9755d74e6f7293efef936a1d47216a036da3ee33478dcde70b9a7c77c7b",
-        size: 1796400, label: "TFT 氮气槽 v56（直通真实数据）", thirdParty: false
-    )
-
-    static let mzMixNosV55 = FirmwareAsset(
-        fileName: "TFT_MzMix_v341_nos_anim_v55.bin",
-        sha256: "18abfebca05588dbd115a7865f3bb1bf294c394cb46c66cd777b2f914bd330ba",
-        plainSha256: "1acc848c8096fa890606d3d293d58d019923fd4094d89eed72954ced2ffccac5",
-        size: 1796400, label: "TFT 氮气槽 v55（功率面板 + 动效）", thirdParty: false
+    /// 直通真实数据：0x22 一律映射成 2（含 0，保证待机也看得见槽），0x3B 原样透传。
+    /// 不自算、不写 0x16/0x17；屏幕上出现的百分比只能来自模块真值。
+    static let mzMixNosV56B = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_pt_v56b.bin",
+        sha256: "b3082b79090d8f5b7d3a6a94cc0863823c51b0b204d89fc546e18e233233e286",
+        plainSha256: "ccc5644831936b1cf0ff266a0f7d57de6bd1748b07cc762767219f7bf024ddc0",
+        size: 1796400, label: "TFT 氮气槽 v56b（直通真实数据）", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）

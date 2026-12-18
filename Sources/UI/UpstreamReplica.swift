@@ -647,18 +647,10 @@ struct UpstreamReplicaView: View {
                     .padding(.top, 10)
                 }
                 if model.profile == .mzmix2024 {
-                    UpOperationRow(title: "TFT 氮气槽 v56（直通真实数据）",
-                                   subtitle: FirmwareCatalog.mzMixNosPTV56.fileName + " · 先刷这个，看屏上有没有真实数值",
+                    UpOperationRow(title: "TFT 氮气槽 v56b（直通真实数据）",
+                                   subtitle: FirmwareCatalog.mzMixNosV56B.fileName + " · 不自算，只显示模块给的百分比",
                                    enabled: model.authenticated) {
-                        model.requestWrite(.tftNosPT)
-                    }
-                    .padding(.top, 10)
-                }
-                if model.profile == .mzmix2024 {
-                    UpOperationRow(title: "TFT 氮气槽 v55（功率面板 + 动效）",
-                                   subtitle: FirmwareCatalog.mzMixNosV55.fileName + " · 松油门即停并回充",
-                                   enabled: model.authenticated) {
-                        model.requestWrite(.tftNosV55)
+                        model.requestWrite(.tftNosV56B)
                     }
                     .padding(.top, 10)
                 }
