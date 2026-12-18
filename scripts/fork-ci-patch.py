@@ -38,7 +38,7 @@ RESOLVE_STEP = r'''      - name: Resolve version (fork / monotonic across workfl
           N=$((MAX + 1))
           echo "MARKETING_VERSION=2.9.0.$N" >> "$GITHUB_ENV"
           echo "BUILD_NUMBER=$N" >> "$GITHUB_ENV"
-          echo "版本号：2.9.0.$N（仓库历史最大 $MAX）"
+          echo "版本号 2.9.0.${N} (仓库历史最大 ${MAX})"
 
 '''
 
