@@ -3,22 +3,35 @@ import SwiftUI
 // MARK: - 上游 2.8.7 设计令牌（取自 AppUi.java）
 
 enum Up {
-    // 跟随主包：系统分组背景 + 自适应文字，外观由「设置 → 外观」决定
-    static let bg = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
-    static let surfaceAlt = Color(uiColor: .tertiarySystemFill)
-    static let border = Color(uiColor: .separator).opacity(0.6)
-    static let text = Color(uiColor: .label)
-    static let muted = Color(uiColor: .secondaryLabel)
-    static let accent = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(red: 1.0, green: 0.42, blue: 0.45, alpha: 1)
-            : UIColor(red: 0.87, green: 0.20, blue: 0.24, alpha: 1)
-    })
+    // 取自安卓端 AppUi.java 的设计令牌（#101216 背景 / #191C22 卡片 / #2C313A 描边 / #EE4B58 主色）
+    private static func dyn(_ dark: UInt32, _ light: UInt32) -> Color {
+        Color(uiColor: UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light)
+        })
+    }
+
+    static let bg = dyn(0x101216, 0xF2F3F5)
+    static let surface = dyn(0x191C22, 0xFFFFFF)
+    static let surfaceAlt = dyn(0x22262D, 0xE9EBEF)
+    static let border = dyn(0x2C313A, 0xD6DAE1)
+    static let text = dyn(0xF4F6FA, 0x14161A)
+    static let muted = dyn(0x929BAA, 0x5F6875)
+    static let accent = dyn(0xEE4B58, 0xD3303E)
     static let ink = Color.white
     static let accentSoft = accent.opacity(0.15)
-    static let disabledText = Color(uiColor: .tertiaryLabel)
-    static let error = Color(uiColor: .systemRed)
+    static let disabledText = dyn(0x626B78, 0xA5ACB8)
+    static let error = dyn(0xFF9F9F, 0xC62828)
+}
+
+extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
+    }
 }
 
 extension Color {
@@ -508,18 +521,26 @@ struct UpstreamReplicaView: View {
             VStack(spacing: 0) {
                 if model.profile == .mzmix2024 {
                     VStack(spacing: 6) {
-                        UpButton(title: "刷入灯效固件 v13",
+                        UpButton(title: "刷入灯效固件 v14 TFT R4",
                                  accent: true, height: 56,
                                  enabled: model.authenticated) {
                             model.requestWrite(.lightingFirmware)
+                        }
+                        UpButton(
+                            title: "刷入魔改 R4（紫闪 · 解25 · 5700W · 90%）",
+                            subtitle: "官方 R4 基底 + 你的 v5 全部参数：25 解锁默认开、功率峰值爆闪默认开且阈值 90%、基准固定 5700W、P 档黄呼吸 / 行车常亮、主色紫；仅限 MzMix 2024 + 76V + 约 75A 氮气",
+                            height: 66,
+                            enabled: model.authenticated
+                        ) {
+                            model.requestWrite(.lightingFirmwareMagic)
                         }
                         HStack(spacing: 6) {
                             Circle()
                                 .fill(model.lightingFirmwareReady == true ? Up.accent
                                       : model.lightingFirmwareReady == false ? Color(hex: 0xE0A040) : Up.muted)
                                 .frame(width: 6, height: 6)
-                            Text(model.lightingFirmwareReady == true ? "当前 DIS：灯效 v13 已就绪"
-                                 : model.lightingFirmwareReady == false ? "当前 DIS：未检测到 v13"
+                            Text(model.lightingFirmwareReady == true ? "当前 DIS：灯效固件已就绪"
+                                 : model.lightingFirmwareReady == false ? "当前 DIS：未检测到灯效固件"
                                  : "认证后自动检测灯效固件")
                                 .font(.system(size: 11))
                                 .foregroundStyle(Up.muted)
@@ -767,7 +788,7 @@ struct UpSettingsSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView(.vertical) {
+            ScrollView {
                 VStack(spacing: 0) {
                     UpSectionLabel(text: "外观")
                     UpCard(padding: 16) { UpAppearancePicker(model: model) }

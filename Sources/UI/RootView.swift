@@ -3,7 +3,14 @@ import UIKit
 import UniformTypeIdentifiers
 
 struct RootView: View {
-    @StateObject private var model = AppModel()
+    /// 由 Replica 界面「完整功能」入口传入同一个 AppModel，保证切换界面时蓝牙不断；
+    /// 独立打开（无参）时退回自建实例。
+    @ObservedObject private var model: AppModel
+
+    init(model: AppModel = AppModel()) {
+        _model = ObservedObject(wrappedValue: model)
+    }
+
     @AppStorage("fold.foldAdvanced") private var foldAdvanced = false
     @AppStorage("fold.foldLighting") private var foldLighting = false
     @AppStorage("fold.foldF7") private var foldF7 = false

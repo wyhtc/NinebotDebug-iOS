@@ -120,8 +120,8 @@ enum FirmwareCatalog {
     /// （紫色爆闪配色 + 解 25 等）。与官方 R4 的改动零冲突，新生包见 ANDROID-TRACK.md。
     static let lightingFirmwareMagicR4 = FirmwareAsset(
         fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_TFT_R4_unlock25_v5_blueEncrypt.bin",
-        sha256: "c7367ccc9eb3fd906843b7a2e6b4d295093dd8b59cdf44d7f1e94ab5af941441",
-        plainSha256: "5fd65b2c83774833bbe486a6bf72265e49d6977c45f99a1a593a1b3ee4ab1105",
+        sha256: "fc17d57970451c148ef002bf2ad15c96597e96c5171990615862db67e91b9f4b",
+        plainSha256: "c3052a99ab95e0a0eae3566a3347ae6bce5647eb730b64c7a7636a48f26cb8e2",
         size: 392968, label: "魔改 R4（紫闪+解25）v5", thirdParty: true
     )
 
