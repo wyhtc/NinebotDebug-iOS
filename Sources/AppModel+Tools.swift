@@ -231,8 +231,7 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
-    case tftNosProbe
-    case tftNosV56B
+    case tftNosV57
     case tftStock
     case customDIS
     case customTFT
@@ -242,7 +241,7 @@ enum WriteKind {
     /// 避免像 v56 那样漏配、被当成 DIS 固件写进去（设备会以 IAP BEGIN status=1 拒绝）。
     var isTFT: Bool {
         switch self {
-        case .tftStock, .customTFT, .tftPowerPanel, .tftNosProbe, .tftNosV56B:
+        case .tftStock, .customTFT, .tftPowerPanel, .tftNosV57:
             return true
         case .disStock, .disSpeed, .disRescue, .nzmixBoost, .lightingFirmware,
              .lightingV5, .mz3SpeedToggleFirmware, .mz3TftEgg, .customDIS:
@@ -261,8 +260,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
-        case .tftNosProbe: return "TFT NOS 探针 v53p"
-        case .tftNosV56B: return "TFT 氮气槽 v56b"
+        case .tftNosV57: return "TFT 氮气槽 v57"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -299,23 +297,14 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
             )
-        case .tftNosV56B:
-            let asset = FirmwareCatalog.mzMixNosV56B
+        case .tftNosV57:
+            let asset = FirmwareCatalog.mzMixNosV57
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "不自算数据：状态位一律报 2（含 0，待机也能看到槽），百分比原样透传。\n"
-                    + "屏上数字只能来自模块真值 —— 会掉=真值存在；恒 0=车上没有这条数据。\n"
-                    + "只改 TFT（0x03），不动 DIS。"
-            )
-        case .tftNosProbe:
-            let asset = FirmwareCatalog.mzMixNosProbeV53P
-            return Description(
-                title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "诊断用：每读一次氮气百分比就 +7%，到 100 回 0。\n"
-                    + "刷完盯着槽看 10 秒：数字在跳 → 屏幕会周期性读该字段；钉死不动 → 只读过一次。\n"
-                    + "只改 TFT（0x03），不动 DIS，可随时用 v56 / v55 / 原厂覆盖回去。"
+                    + "底包是上游 v17 功率面板镜像，只改了 15 个字节：0x0C / 0x10 头部字段原样保留（厂商镜像这三个字段的取值规律至今没解出来，不动它最安全）。\n\n"
+                    + "改的是 TFT 侧 getter 的 byte 分支：字段 0x22（status）读完一律返回 2，只为了让界面走「status==2」的绘制分支把槽画出来；字段 0x3B（百分比）一个字节都没动，全透传。\n\n"
+                    + "所以屏上的数字只能来自云盒真值：会掉 = 有真值；恒 0 = 车上没这条数据，换任何 TFT 固件都不会动。只写 TFT（0x03），不动 DIS。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -373,10 +362,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
-        case .tftNosV56B:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV56B)
-        case .tftNosProbe:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosProbeV53P)
+        case .tftNosV57:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV57)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:

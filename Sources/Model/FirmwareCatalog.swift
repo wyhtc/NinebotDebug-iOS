@@ -167,20 +167,14 @@ enum FirmwareCatalog {
     /// 松油门（≤3000W）当帧停扣并回充，扣空后冷却 30 次刷新再回充。
     /// MZ MIX 2024 氮气诊断探针：v17 功率面板底包，每次读取 0x3B 就把百分比 +7%（到 100 归零）。
     /// 用途：判断屏幕到底会不会周期性来读氮气百分比——数字在跳 = 有驱动，钉死 = 只读一次。
-    static let mzMixNosProbeV53P = FirmwareAsset(
-        fileName: "TFT_MzMix_v341_nos_probe_v53p.bin",
-        sha256: "4b36f79fd3498175af9c17c23a58300e8b22a59372b4bbda48e272eb4d7940e5",
-        plainSha256: "02c7e462951d2eb352f02067543c7d268be5492b1e4fb9a49ad592391a3b4143",
-        size: 1796400, label: "TFT 氮气诊断探针 v53p（数字跳=有驱动）", thirdParty: false
-    )
-
-    /// 直通真实数据：0x22 一律映射成 2（含 0，保证待机也看得见槽），0x3B 原样透传。
-    /// 不自算、不写 0x16/0x17；屏幕上出现的百分比只能来自模块真值。
-    static let mzMixNosV56B = FirmwareAsset(
-        fileName: "TFT_MzMix_v341_nos_pt_v56b.bin",
-        sha256: "b3082b79090d8f5b7d3a6a94cc0863823c51b0b204d89fc546e18e233233e286",
-        plainSha256: "ccc5644831936b1cf0ff266a0f7d57de6bd1748b07cc762767219f7bf024ddc0",
-        size: 1796400, label: "TFT 氮气槽 v56b（直通真实数据）", thirdParty: false
+    /// 氮气槽 v57：上游 v17 功率面板镜像 + 15 字节补丁（不碰 0x0C / 0x10 头部字段）。
+    /// 0x22（status）一律返回 2 —— 只为了让 UI 走「status==2」的绘制分支把槽画出来；
+    /// 0x3B（percent）完整透传，屏幕上出现的百分比只能来自模块真值，不自算。
+    static let mzMixNosV57 = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_pt_v57.bin",
+        sha256: "79c897f412627b3a91bac3497b0d3dffa67d06af7e6e381bd1d5aeec13d650bd",
+        plainSha256: "c20559ab6da352f1e95e5ee110064c1b8f6412837953289ee100f0aabe26bf30",
+        size: 1796400, label: "TFT 氮气槽 v57（直通真实数据）", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）

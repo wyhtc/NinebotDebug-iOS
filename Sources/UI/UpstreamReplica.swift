@@ -639,18 +639,10 @@ struct UpstreamReplicaView: View {
                 }
 
                 if model.profile == .mzmix2024 {
-                    UpOperationRow(title: "TFT 氮气诊断探针 v53p（先刷这个）",
-                                   subtitle: FirmwareCatalog.mzMixNosProbeV53P.fileName + " · 百分比每次 +7%，用来验证屏幕会不会周期性读",
+                    UpOperationRow(title: "TFT 氮气槽 v57（直通真实数据）",
+                                   subtitle: FirmwareCatalog.mzMixNosV57.fileName + " · 头部沿用 v17，只改 status，百分比全透传",
                                    enabled: model.authenticated) {
-                        model.requestWrite(.tftNosProbe)
-                    }
-                    .padding(.top, 10)
-                }
-                if model.profile == .mzmix2024 {
-                    UpOperationRow(title: "TFT 氮气槽 v56b（直通真实数据）",
-                                   subtitle: FirmwareCatalog.mzMixNosV56B.fileName + " · 不自算，只显示模块给的百分比",
-                                   enabled: model.authenticated) {
-                        model.requestWrite(.tftNosV56B)
+                        model.requestWrite(.tftNosV57)
                     }
                     .padding(.top, 10)
                 }
