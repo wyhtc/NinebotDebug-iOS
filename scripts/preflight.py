@@ -76,6 +76,35 @@ for f in sorted(os.listdir(FW_DIR)):
     if f.endswith(".bin") and f not in seen:
         fail.append(f"Resources/Firmware 里出现未登记的 .bin：{f}")
 
+# 板型一致性：isTFT 标记必须与固件容器 magic 对齐（防止 TFT 固件被按 DIS 通道写入）
+APP = os.path.join(ROOT, "Sources/AppModel.swift")
+app = open(APP).read()
+m = re.search(r'var isTFT: Bool \{(.*?)\n    \}', app, re.S)
+if not m:
+    fail.append("AppModel.swift 缺少 isTFT 板型声明")
+else:
+    block = m.group(1)
+    true_part = block.split('return true')[0]
+    tft_kinds = set(re.findall(r'\.([A-Za-z0-9_]+)', true_part))
+    # loadData 里 case -> 资产变量（只认带 FirmwareCatalog.xxx 的静态资产）
+    load_map = dict(re.findall(r'case \.([A-Za-z0-9_]+):\s*\n\s*return try FirmwareCatalog\.load\(FirmwareCatalog\.([A-Za-z0-9_]+)', app))
+    # 资产变量 -> 明文 .bin 文件名
+    var_to_file = dict(re.findall(r'static let ([A-Za-z0-9_]+) = FirmwareAsset\(\s*\n?\s*[^\n]*?fileName:\s*"([^"]+\.bin)"', src, re.S))
+    for kind, var in load_map.items():
+        bn = var_to_file.get(var)
+        if not bn:
+            continue
+        fw = os.path.join(FW_DIR, bn)
+        if not os.path.exists(fw):
+            continue
+        magic = open(fw, "rb").read(7)
+        is_tft_fw = magic == b"RAW4TFT"
+        if is_tft_fw and kind not in tft_kinds:
+            fail.append(f"{kind} 的固件是 TFT 容器，但 isTFT 未标为 true（会被当 DIS 写入）")
+        if (not is_tft_fw) and kind in tft_kinds:
+            fail.append(f"{kind} 被标为 TFT，但固件 magic={magic!r} 不是 RAW4TFT")
+    print(f"  板型校验：TFT {sorted(tft_kinds)}")
+
 # 版本号一致性
 proj = open(os.path.join(ROOT, "project.yml")).read()
 wf = open(os.path.join(ROOT, ".github/workflows/ios.yml")).read()
