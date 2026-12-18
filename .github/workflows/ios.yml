@@ -52,7 +52,7 @@ jobs:
         id: build
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             export MARKETING_VERSION="2.9.0.${GITHUB_RUN_NUMBER}"
           fi
           echo "MARKETING_VERSION=${MARKETING_VERSION:-2.9.0}" >> "$GITHUB_ENV"
@@ -86,7 +86,7 @@ jobs:
           retention-days: 30
 
       - name: Publish release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: ncipollo/release-action@v1
         with:
           tag: v${{ env.MARKETING_VERSION }}
@@ -96,7 +96,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Prune old releases (keep 5)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: false  # fork: 保留全部历史 Release 便于回滚，禁止自动剪枝
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -112,7 +112,7 @@ jobs:
               done
 
       - name: Refresh AltStore source
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: |
           set -euo pipefail
           SIZE=$(wc -c < No.9.ipa | tr -d ' ')

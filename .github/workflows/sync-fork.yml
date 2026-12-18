@@ -1,0 +1,137 @@
+name: Sync fork & rebuild
+
+# 外部 cron（cron-job.org）每 15 分钟调本 workflow 的 workflow_dispatch，
+# 把上游 Jun28-CncU/NinebotDebug-iOS 的改动合并进 main，再触发一次出包。
+#
+# 为什么不用 GitHub 自带 schedule：免费额度下定时任务经常被跳过或延迟数小时，
+# 外部 cron 更可靠。也不要改成 schedule，否则会和外部 cron 重复跑。
+#
+# 防再次被覆盖：合并采用「-X ours + 补丁重打」策略。
+#   上游同步会把 fork 的流水线定制冲掉，所以合并后按固定顺序重打：
+#   scripts/fork-ci-patch.py → 校验 fork 文件齐全 → 才允许 push。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: sync-fork
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync fork from upstream
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git 2>/dev/null || \
+            git remote set-url upstream https://github.com/Jun28-CncU/NinebotDebug-iOS.git
+          git fetch --no-tags upstream main
+
+      - name: Sync
+        id: sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+
+          BEHIND=$(git rev-list --count HEAD..upstream/main)
+          echo "落后上游 $BEHIND 个提交"
+          git log -1 --format='上游 HEAD: %h %s (%ci)' upstream/main
+
+          if [ "$BEHIND" -eq 0 ]; then
+            echo "已是最新，无需升级"
+            exit 0
+          fi
+
+          # 冲突一律取本地（-X ours），保证上游改 CI 时不打断同步；
+          # 被上游改动的流水线文件在下面由补丁脚本统一重建。
+          if ! git merge --no-commit --no-ff -X ours -q upstream/main 2>/dev/null; then
+            PATHS=$(git diff --name-only --diff-filter=U | head -10 || true)
+            git merge --abort 2>/dev/null || true
+            gh issue create --repo "$REPO" \
+              --title "自动同步冲突 · 需人工处理（$(date -u +%m-%d\ %H:%M) UTC）" \
+              --body "同步上游 \`Jun28-CncU/NinebotDebug-iOS\` 时出现无法自动解决的冲突，已中止，未出包。
+
+          冲突文件：
+          \`\`\`
+          ${PATHS:-（无法列出）}
+          \`\`\`
+
+          处理：本地 \`git merge upstream/main\` 解决后推送 main，或交给助手处理。解决后本 issue 可关闭。" \
+              2>&1 || echo "::warning::冲突告警 issue 创建失败（Issues 是否已开启？）"
+            echo "::error::上游与本地冲突，已中止，需人工处理"
+            exit 1
+          fi
+
+          # 重打 fork 定制：禁用剪枝、手动触发也出包等
+          python3 scripts/fork-ci-patch.py
+
+          # 关键文件自检：上游同步不能把 fork 的自有流水线带没了
+          MISSING=""
+          for f in .github/workflows/sync-fork.yml scripts/fork-ci-patch.py scripts/preflight.sh; do
+            [ -e "$f" ] || MISSING="$MISSING $f"
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::error::同步后缺少 fork 必需文件:$MISSING（可能是网页端 Discard commits 覆盖所致）"
+            git merge --abort 2>/dev/null || true
+            gh issue create --repo "$REPO" \
+              --title "fork 流水线文件丢失 · 需恢复（$(date -u +%m-%d\ %H:%M) UTC）" \
+              --body "同步后发现缺少：\`$MISSING\`，已中止推送。通常是网页端 \`Sync fork\` 选择 Discard commits 造成。恢复后本 issue 可关闭。" \
+              2>&1 || true
+            exit 1
+          fi
+
+          git add -A
+          git commit -q --allow-empty -m "Sync fork: 合并上游 Jun28-CncU/NinebotDebug-iOS（含 fork 流水线补丁）"
+
+          # 推送带重试：构建过程中 bot 可能已向 main 提交
+          pushed=0
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then pushed=1; break; fi
+            echo "push 被拒，第 $i 次重试（先 rebase 到远端）"
+            git fetch -q origin main || true
+            if ! git rebase -q origin/main; then
+              git rebase --abort 2>/dev/null || true
+              echo "::error::rebase 到远端失败"
+              break
+            fi
+            sleep 3
+          done
+          if [ "$pushed" -ne 1 ]; then
+            echo "::error::推送 main 失败（重试 3 次仍未成功）"
+            exit 1
+          fi
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger build
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # 用 push 令牌推的提交不会触发 push 事件，必须显式派发；
+          # 触发前等 GitHub 索引新提交，避免派发到旧 commit
+          sleep 5
+          gh workflow run ios.yml --ref main
+          echo "已派发 ios.yml（ref=main）"
