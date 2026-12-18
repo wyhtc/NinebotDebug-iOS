@@ -164,6 +164,13 @@ extension AppModel {
                 let firmware = try kind.loadData(profile: profile,
                                                  customDIS: customDIS,
                                                  customTFT: customTFT)
+                // 板型自检：TFT 板只认明文镜像（RAW4TFT）。误把 DIS 的 TEA 加密整包喂进来时，
+                // 设备会一路 ACK 到最后一包，再在 IAP CRC 阶段以 status=8 拒收 —— 白刷一次、还进升级失败页。
+                if kind.isTFT, firmware.count < 7 || firmware.prefix(7) != Data("RAW4TFT".utf8) {
+                    throw BLEError.message(
+                        "这不是 TFT 固件：文件开头不是 RAW4TFT，而是 \(firmware.prefix(4).map { String(format: "%02X", $0) }.joined())。\n\nTFT 板只接受明文镜像（.fw 原文），加密整包是 DIS 侧的东西，写进 TFT 一定在 CRC 阶段被拒。"
+                    )
+                }
                 appendLog("[FW] \(kind.logTitle) size=\(firmware.count) sha256=\(sha256Hex(firmware).prefix(16))…")
                 let onStage: (String) -> Void = { [weak self] text in
                     Task { @MainActor in

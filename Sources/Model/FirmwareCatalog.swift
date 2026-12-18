@@ -490,6 +490,13 @@ enum FirmwareCatalog {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         guard !data.isEmpty else { throw BLEError.message("固件文件为空") }
+
+        // TFT 固件是明文镜像（以 RAW4TFT 开头，长度不是 8 的倍数，原厂 1791276 也一样）。
+        // 8 字节对齐是 DIS 侧 TEA 容器的规则，套到 TFT 上会把唯一能用的明文包挡在门外，
+        // 逼着人去导加密整包 —— 设备收到加密字节，CRC 阶段必然以 status=8 拒收。
+        if data.count >= 7, data.prefix(7) == Data("RAW4TFT".utf8) {
+            return data
+        }
         guard data.count % 8 == 0 else {
             throw BLEError.message("固件大小必须是 8 的倍数（当前 \(data.count) 字节）")
         }
