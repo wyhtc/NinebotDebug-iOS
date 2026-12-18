@@ -95,6 +95,15 @@ extension AppModel {
         // 还会把连接拖到车端主动断开，导致来不及配对。
     }
 
+    /// 手动切换车型方案（安卓风界面使用）
+    func selectProfile(_ value: FirmwareProfile) {
+        guard value != profile else { return }
+        profile = value
+        persistProfile()
+        verifyProfile()
+        appendLog("[MODEL] 手动切换方案：\(value.rawValue)")
+    }
+
     func autoSelectProfile(for serial: String) {
         let code = String(serial.prefix(4)).uppercased()
         let target: FirmwareProfile?
