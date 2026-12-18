@@ -7,8 +7,9 @@ struct RootView: View {
     /// 独立打开（无参）时退回自建实例。
     @ObservedObject private var model: AppModel
 
-    init(model: AppModel = AppModel()) {
-        _model = ObservedObject(wrappedValue: model)
+    @MainActor
+    init(model: AppModel? = nil) {
+        _model = ObservedObject(wrappedValue: model ?? AppModel())
     }
 
     @AppStorage("fold.foldAdvanced") private var foldAdvanced = false
