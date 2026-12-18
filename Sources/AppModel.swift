@@ -52,10 +52,8 @@ final class AppModel: ObservableObject {
     // 连接状态
     @Published var status = "等待扫描"
     @Published var deviceTitle = "未连接"
-    @Published var deviceMeta = "点击「扫描车辆」查找附近的九号仪表"
     @Published var connected = false
     @Published var authenticated = false
-    @Published var bluetoothState: CBManagerState = .unknown
 
     // 扫描
     @Published var hits: [ScanHit] = []
@@ -103,6 +101,8 @@ final class AppModel: ObservableObject {
 
     // 操作
     @Published var busy = false
+    /// 仅固件写入（OTA）时为 true；配对/认证等操作不算
+    @Published var otaActive = false
     @Published var stage = ""
     @Published var progress: Double = 0
     @Published var progressDetail = ""
@@ -148,7 +148,6 @@ final class AppModel: ObservableObject {
             self?.authenticated = false
             self?.identity = nil
             self?.status = reason
-            self?.deviceMeta = "连接已断开"
             self?.appendLog("[BLE] \(reason)")
         }
         client.onScanUpdate = { [weak self] hits in
@@ -160,7 +159,6 @@ final class AppModel: ObservableObject {
             if !self.hits.isEmpty { self.showScanSheet = true }
         }
         client.onBluetoothState = { [weak self] state in
-            self?.bluetoothState = state
             if state == .poweredOn, !(self?.scanning ?? false) {
                 self?.status = "蓝牙已就绪，可以扫描车辆"
             }

@@ -41,44 +41,6 @@ struct NinebotTEA {
         return Data(output)
     }
 
-    func decrypt(_ input: Data) throws -> Data {
-        guard !input.isEmpty, input.count % 8 == 0 else {
-            throw BLEError.message("加密固件大小必须是 8 的倍数")
-        }
-        let source = input.byteArray
-        var plain = [UInt8](repeating: 0, count: source.count)
-        var key = Self.initialKey()
-        var previous: (UInt32, UInt32) = (0, 0)
-        var processed = 0
-        var offset = 0
-
-        while offset < source.count {
-            if processed == 1024 {
-                key = Self.updateKey(key)
-                processed = 0
-            }
-            var y = Self.readU32(source, offset)
-            var z = Self.readU32(source, offset + 4)
-            var sum = Self.delta &* UInt32(Self.rounds)
-            for _ in 0..<Self.rounds {
-                z = z &- (((y << 4) &+ key[2]) ^ (y &+ sum) ^ ((y >> 5) &+ key[3]))
-                y = y &- (((z << 4) &+ key[0]) ^ (z &+ sum) ^ ((z >> 5) &+ key[1]))
-                sum = sum &- Self.delta
-            }
-            Self.writeU32(&plain, offset, y ^ previous.0)
-            Self.writeU32(&plain, offset + 4, z ^ previous.1)
-            previous = (Self.readU32(source, offset), Self.readU32(source, offset + 4))
-            processed += 8
-            offset += 8
-        }
-
-        let expected = Self.readU32(plain, plain.count - 4)
-        let actual = Self.checksum(plain, plain.count - 4)
-        guard expected == actual else {
-            throw BLEError.message("TEA 校验和不匹配")
-        }
-        return Data(plain[0..<(plain.count - 4)])
-    }
 
     // MARK: - 内部
 

@@ -63,22 +63,25 @@ enum VehicleModelCatalog {
     }
 
     static func scanLabel(_ serial: String?) -> String? {
-        guard let match = find(serial) else { return nil }
-        return "\(match.displayName) (\(match.code))"
+        if let match = find(serial) {
+            return "\(match.displayName) (\(match.code))"
+        }
+        let text = normalize(serial)
+        if looksLikeSerial(text) {
+            return "未知车型 (\(String(text.prefix(4))))"
+        }
+        return nil
     }
 
-    static func isKnownSerial(_ serial: String?) -> Bool {
-        let value = normalize(serial)
-        guard (14...15).contains(value.count),
-              value.allSatisfy({ $0.isLetter || $0.isNumber }) else { return false }
-        return grouped[String(value.prefix(4))] != nil
-    }
 
-    /// 广播名像不像车辆 SN：14–15 位字母数字，且前四位在车型表里或形如 0Wxx
+    /// 广播名像不像车辆 SN：14–15 位字母数字。
+    /// 之前只认车型表里有的前缀（或 0W 开头），遇到新车型（如 2TDA）会被过滤掉扫不出来。
+    /// 现在：前缀在表里、0W 开头，或者 14–15 位字母数字且数字不少于 5 个，都当作车辆候选。
     static func looksLikeSerial(_ value: String?) -> Bool {
         let text = normalize(value)
         guard (14...15).contains(text.count),
               text.allSatisfy({ $0.isLetter || $0.isNumber }) else { return false }
-        return grouped[String(text.prefix(4))] != nil || text.hasPrefix("0W")
+        if grouped[String(text.prefix(4))] != nil || text.hasPrefix("0W") { return true }
+        return text.filter({ $0.isNumber }).count >= 5
     }
 }

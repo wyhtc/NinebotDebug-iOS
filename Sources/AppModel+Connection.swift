@@ -30,7 +30,6 @@ extension AppModel {
         showScanSheet = false
         connectedDeviceID = id
         deviceTitle = VehicleModelCatalog.displayName(lastDeviceName) ?? lastDeviceName
-        deviceMeta = "\(lastDeviceName) · 正在直连"
         status = "正在直连上次的设备…"
         appendLog("[BLE] 直连 \(lastDeviceName) (\(id.uuidString.prefix(8)))")
         client.connectKnown(id: id, name: lastDeviceName)
@@ -52,21 +51,12 @@ extension AppModel {
         UserDefaults.standard.set(hit.id.uuidString, forKey: "ninebot.lastDeviceID")
         UserDefaults.standard.set(hit.name, forKey: "ninebot.lastDeviceName")
         deviceTitle = VehicleModelCatalog.displayName(target.name) ?? (target.name.isEmpty ? "Ninebot 车辆" : target.name)
-        deviceMeta = "\(target.name) · 正在连接"
         status = "正在连接…"
         appendLog("[BLE] 连接 \(target.name) (\(target.shortIdentifier))")
         client.connect(target)
     }
 
     /// 离开仪表调试页时调用：停掉扫描，避免后台继续占着 BLE
-    func stopScanIfNeeded() {
-        if scanning {
-            client.stopScan()
-            scanning = false
-        }
-        showScanSheet = false
-    }
-
     func disconnect() {
         stopKeepAlive()
         client.disconnect()
@@ -76,7 +66,6 @@ extension AppModel {
         identity = nil
         hasSavedKey = false
         deviceTitle = "未连接"
-        deviceMeta = "点击「扫描车辆」查找附近的九号仪表"
         status = "已断开"
     }
 
@@ -84,7 +73,6 @@ extension AppModel {
         self.identity = identity
         connected = true
         hasSavedKey = connectedDeviceID.flatMap { keyStore.load(for: $0) } != nil
-        deviceMeta = "\(identity.serial) · \(identity.savedKey ? "车辆已保存密钥" : "车辆未保存密钥")"
         if let model = VehicleModelCatalog.displayName(identity.serial) {
             deviceTitle = model
         }
@@ -120,7 +108,7 @@ extension AppModel {
     // MARK: - 认证
 
     func loginWithSavedKey() {
-        guard let identity, let device = connectedDeviceID else { return }
+        guard identity != nil, let device = connectedDeviceID else { return }
         guard connected else {
             alert = AlertState(title: "连接已断开", message: "请重新连接车辆后再认证。")
             return
