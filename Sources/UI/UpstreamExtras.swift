@@ -221,9 +221,12 @@ struct UpAppearancePicker: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        Picker("外观", selection: Binding(
+        Picker("外观", selection: Binding<AppearanceMode>(
             get: { model.appearance },
-            set: { model.appearance = $0; model.persistAppearance() }
+            set: { mode in
+                model.appearance = mode
+                model.persistAppearance()
+            }
         )) {
             Text("浅色").tag(AppearanceMode.light)
             Text("深色").tag(AppearanceMode.dark)

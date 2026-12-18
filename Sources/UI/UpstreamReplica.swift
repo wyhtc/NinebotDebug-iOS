@@ -767,7 +767,7 @@ struct UpSettingsSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ScrollView(.vertical) {
                 VStack(spacing: 0) {
                     UpSectionLabel(text: "外观")
                     UpCard(padding: 16) { UpAppearancePicker(model: model) }
