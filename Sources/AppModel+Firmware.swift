@@ -9,6 +9,14 @@ extension AppModel {
         UserDefaults.standard.set(appearance.rawValue, forKey: "ninebot.appearance")
     }
 
+    /// 切换车型方案（样式层调用）：写偏好 + 重新校验内置固件
+    func setProfile(_ newProfile: FirmwareProfile) {
+        guard newProfile != profile else { return }
+        profile = newProfile
+        persistProfile()
+        verifyProfile()
+    }
+
     func persistProfile() {
         UserDefaults.standard.set(profile.rawValue, forKey: "ninebot.profile")
     }
@@ -72,6 +80,38 @@ extension AppModel {
             return
         }
         guard !busy else { return }
+        // 魔改固件（v5）多一道参数核对：车型/电压/电流对不上就别刷这条，退回去选 v14 原厂灯效固件
+        if case .lightingV5 = kind {
+            confirm = ConfirmState(
+                title: "先核对参数：这条是魔改固件",
+                message: """
+                内置的【灯效解锁 v5】是在上游灯效固件 v14（DIS_v601_v4_Lighting_BLE_v14_Settings，SHA d62ea687…）基础上魔改的，按下面这台车实测标定，请逐项对一遍：
+
+                · 车型：九号 MzMix 2024（MZMIX2024 仪表）
+                · 电压平台：76 V
+                · 氮气模式电流：约 75 A（5.6–5.7 kW）
+                · 普通满把电流：约 60 A（约 4.56 kW）
+
+                只要有一项不一样，请点「取消」，改选「灯效固件 v14」那条原厂固件，不要刷这个魔改版。
+                参数不匹配刷进去，爆闪阈值会不对：电更小就一直闪不起来，电更大就一直闪。
+                """,
+                confirmLabel: "参数一致，继续",
+                destructive: true,
+                onConfirm: { [weak self] in
+                    guard let self else { return }
+                    self.confirm = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        self.requestWriteStandardConfirm(kind)
+                    }
+                }
+            )
+            return
+        }
+        requestWriteStandardConfirm(kind)
+    }
+
+    /// 常规两步确认（第一次说明 + 第二次车型/电量确认）
+    private func requestWriteStandardConfirm(_ kind: WriteKind) {
         let request = kind.describe(profile: profile,
                                     customDIS: customDIS,
                                     customTFT: customTFT)
@@ -139,10 +179,9 @@ extension AppModel {
                         self.updateOTAETA(packetIndex: index, packetCount: total, percent: percent)
                     }
                 }
-                switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel:
+                if kind.isTFT {
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
-                default:
+                } else {
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 }
                 progress = 1

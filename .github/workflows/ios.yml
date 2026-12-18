@@ -4,6 +4,27 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 要构建的分支（留空 = 当前分支）
+        type: string
+        required: false
+        default: ''
+      marketing_version:
+        description: 覆盖版本号（如 2.9.0），留空则用仓库内 AltStore 版本
+        type: string
+        required: false
+        default: ''
+      build_override:
+        description: 覆盖 build 号（留空则自动计算）
+        type: string
+        required: false
+        default: ''
+      publish_release:
+        description: 发成正式 Release（否则按分支走 test/uitest 预发布）
+        type: boolean
+        required: false
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -40,6 +61,11 @@ jobs:
           set -euo pipefail
           # 优先用「本分支里已经合并进来的上游版本」：合并上游时会同步 altstore/source.json，
           # 所以版本号与实际代码一致，不会虚高到还没合进来的版本。
+          OVR="${{ inputs.marketing_version }}"
+          if [ -n "$OVR" ]; then
+            V="$OVR"
+            echo "使用手动指定版本号：$V"
+          else
           V=$(python3 -c "import json;d=json.load(open('altstore/source.json'));print(d['apps'][0]['versions'][0]['version'])" 2>/dev/null || true)
           if [ -n "${V:-}" ]; then
             echo "取仓库内 AltStore 源版本：$V"
@@ -53,6 +79,7 @@ jobs:
               echo "上游暂无 Release，回退 project.yml 版本：$V"
             fi
           fi
+          fi
 
           # 每个版本号只对应一条 Release：同一上游版本重复构建时就地更新该 Release（覆盖 IPA）
           TAG="v${V}"
@@ -61,7 +88,10 @@ jobs:
           # 上游 tag 形如 v2.8.0.72 → build = 72*100000 + run 号：既大于上游的 72，又随每次构建递增
           # （旧包会被就地覆盖，所以 build 是唯一能被 AltStore 感知"有新包"的信号）
           PATCH=$(echo "$V" | awk -F. '{print ($4==""?0:$4)}')
-          if [ "$PATCH" -gt 0 ]; then
+          if [ -n "${{ inputs.build_override }}" ]; then
+            BUILD="${{ inputs.build_override }}"
+            echo "使用手动指定 build：${BUILD}"
+          elif [ "$PATCH" -gt 0 ]; then
             BUILD=$((PATCH*100000 + GITHUB_RUN_NUMBER))
             echo "build 号：${BUILD}（上游同版本 build=${PATCH}）"
           else
@@ -148,12 +178,23 @@ jobs:
       # 每个版本都保留，发布说明写清固件基线、峰值功率与电流口径，避免别人选错
       - name: Publish test prerelease
         # 以「实际构建的分支」判定：显式传了 ref 就按 ref，否则按当前分支
-        if: "github.event_name != 'pull_request' && (inputs.ref == 'test' || (inputs.ref == '' && github.ref == 'refs/heads/test'))"
+        if: "github.event_name != 'pull_request' && inputs.publish_release != true && (inputs.ref == 'test' || startsWith(inputs.ref, 'ui-') || (inputs.ref == '' && (github.ref == 'refs/heads/test' || startsWith(github.ref, 'refs/heads/ui-'))))"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="test-v${MARKETING_VERSION}-b${BUILD}"
+          # 分支决定通道：ui-* → uitest 通道（安卓风格界面预览），其余走 test 通道
+          BRANCH="${{ inputs.ref }}"
+          [ -n "$BRANCH" ] || BRANCH="${GITHUB_REF#refs/heads/}"
+          if [[ "$BRANCH" == ui-* ]]; then
+            PREFIX="uitest"
+            CHANNEL_NOTE="> 这是**安卓风格界面预览版**（${BRANCH} 分支）：界面按安卓端深色卡片布局复刻，功能与 test 通道一致，固件魔改内容相同。"
+          else
+            PREFIX="test"
+            CHANNEL_NOTE=""
+          fi
+          TAG="${PREFIX}-v${MARKETING_VERSION}-b${BUILD}"
+          TITLE="$(printf '%s' "$PREFIX" | tr '[:lower:]' '[:upper:]') ${MARKETING_VERSION} build ${BUILD}"
           # 文件名带 build 号，方便区分装的是哪一版
           TEST_IPA="NinebotDebug-${MARKETING_VERSION}-b${BUILD}-unsigned.ipa"
           cp "$IPA_NAME" "/tmp/$TEST_IPA"
@@ -165,7 +206,9 @@ jobs:
           COMMIT=$(git rev-parse --short HEAD)
 
           cat > /tmp/test-notes.md <<EOF
-          ## test 分支自动构建（未签名）
+          ## 自动构建（未签名）
+
+          ${CHANNEL_NOTE}
 
           安装需自行签名（Sideloadly / AltStore / ESign）。
 
@@ -240,23 +283,31 @@ jobs:
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$TAG" --title "TEST ${MARKETING_VERSION} build ${BUILD}" \
+            gh release edit "$TAG" --title "$TITLE" \
               --notes-file /tmp/test-notes.md --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" "/tmp/$TEST_IPA" --prerelease \
-              --title "TEST ${MARKETING_VERSION} build ${BUILD}" \
+              --title "$TITLE" \
               --notes-file /tmp/test-notes.md --repo "$GITHUB_REPOSITORY"
           fi
           echo "预发布已发布：$TAG"
           echo "下载：https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$TEST_IPA"
 
       - name: Publish release
-        if: "github.event_name != 'pull_request' && (inputs.ref == 'main' || (inputs.ref == '' && github.ref == 'refs/heads/main'))"
+        if: "github.event_name != 'pull_request' && (inputs.publish_release == true || inputs.ref == 'main' || (inputs.ref == '' && github.ref == 'refs/heads/main'))"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           NOTE="自动构建的未签名 IPA（版本与上游 Release 对齐，build ${BUILD}）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          cp "$IPA_NAME" "/tmp/$IPA_NAME"
+          # bash 3.2 + set -u 下空数组展开会报 unbound，统一落成文件用 --notes-file
+          if [ -f altstore/release-notes-ui.md ]; then
+            NOTES_FILE="altstore/release-notes-ui.md"
+          else
+            printf '%s\n' "$NOTE" > /tmp/release-notes.md
+            NOTES_FILE="/tmp/release-notes.md"
+          fi
           # 每个版本号只保留一条 Release：已存在就覆盖资产，不存在才新建
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # 清掉本 Release 里其它 .ipa 资产（旧命名遗留），保证只留一个包
@@ -266,11 +317,11 @@ jobs:
                 [ "$n" = "$IPA_NAME" ] && continue
                 case "$n" in *.ipa) gh release delete-asset "$TAG" "$n" --repo "$GITHUB_REPOSITORY" || true ;; esac
               done
-            gh release upload "$TAG" "/tmp/$TEST_IPA" --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$TAG" --title "$REL_NAME" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" "/tmp/$IPA_NAME" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --title "$REL_NAME" --notes-file "$NOTES_FILE" --repo "$GITHUB_REPOSITORY"
             echo "已就地更新 Release ${TAG}：${IPA_NAME}"
           else
-            gh release create "$TAG" "$IPA_NAME" --title "$REL_NAME" --notes "$NOTE" --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" "$IPA_NAME" --title "$REL_NAME" --notes-file "$NOTES_FILE" --repo "$GITHUB_REPOSITORY"
             echo "已新建 Release ${TAG}：${IPA_NAME}"
           fi
 

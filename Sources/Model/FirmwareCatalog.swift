@@ -88,12 +88,7 @@ enum FirmwareCatalog {
 
     /// v601 解锁 25 + 27 个功能位放开（DIS 内数字配置项访问器一律返回 1），相对官方只差 112 字节。
     /// 只放开关，不动灯效配置；用来验证 MzMix 2024 不显示氮气加速是否卡在 DIS 侧闸门。
-    static let disNitro = FirmwareAsset(
-        fileName: "DIS_v601_unlock25_funflag_v1.bin",
-        sha256: "caafab29cbff39ea586e4f017aa6f7c27b8d1751e7f0fed2eda5d6b23e48fa33",
-        plainSha256: "25310a20f3fffe46bea84f86ca2e6935f13c88497303f1af7ea72cbfa6268f28",
-        size: 385_024, label: "DIS 解锁25 + 氮气开关", thirdParty: false
-    )
+
 
 
 
@@ -165,6 +160,27 @@ enum FirmwareCatalog {
         sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
         plainSha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
         size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
+    )
+
+    /// MZ MIX 2024 氮气槽动效包：基于 v17 功率面板底包，只加 1 个跳板 + 154 字节洞代码。
+    /// 状态机：满槽且功率 > 4500W 进入释放，> 3000W 维持（每 2 次刷新 -4%），
+    /// 松油门（≤3000W）当帧停扣并回充，扣空后冷却 30 次刷新再回充。
+    /// MZ MIX 2024 氮气诊断探针：v17 功率面板底包，每次读取 0x3B 就把百分比 +7%（到 100 归零）。
+    /// 用途：判断屏幕到底会不会周期性来读氮气百分比——数字在跳 = 有驱动，钉死 = 只读一次。
+    static let mzMixNosProbeV53P = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_probe_v53p.bin",
+        sha256: "4b36f79fd3498175af9c17c23a58300e8b22a59372b4bbda48e272eb4d7940e5",
+        plainSha256: "02c7e462951d2eb352f02067543c7d268be5492b1e4fb9a49ad592391a3b4143",
+        size: 1796400, label: "TFT 氮气诊断探针 v53p（数字跳=有驱动）", thirdParty: false
+    )
+
+    /// 直通真实数据：0x22 一律映射成 2（含 0，保证待机也看得见槽），0x3B 原样透传。
+    /// 不自算、不写 0x16/0x17；屏幕上出现的百分比只能来自模块真值。
+    static let mzMixNosV56B = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_pt_v56b.bin",
+        sha256: "b3082b79090d8f5b7d3a6a94cc0863823c51b0b204d89fc546e18e233233e286",
+        plainSha256: "ccc5644831936b1cf0ff266a0f7d57de6bd1748b07cc762767219f7bf024ddc0",
+        size: 1796400, label: "TFT 氮气槽 v56b（直通真实数据）", thirdParty: false
     )
 
     // MARK: 2.8.4 新增（第三方上传）
