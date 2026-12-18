@@ -104,16 +104,18 @@ jobs:
           git add -A
           git commit -q --allow-empty -m "Sync fork: 合并上游 Jun28-CncU/NinebotDebug-iOS（含 fork 流水线补丁）"
 
-          # 推送带重试：构建过程中 bot 可能已向 main 提交
+          # 推送带重试：构建过程中 bot 会不断向 main 推 altstore/source.json，
+          # 直接 push 会被拒。用 merge -X ours 吸收远端提交（source.json 取本地，
+          # 随后触发的构建会重新刷新它），再重试推送。
           pushed=0
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5; do
             if git push origin HEAD:main; then pushed=1; break; fi
-            echo "push 被拒，第 $i 次重试（先 rebase 到远端）"
+            echo "push 被拒，第 $i 次重试（先吸收远端 main 的新提交）"
             git fetch -q origin main || true
-            if ! git rebase -q origin/main; then
-              git rebase --abort 2>/dev/null || true
-              echo "::error::rebase 到远端失败"
-              break
+            if ! git merge -q --no-edit -X ours origin/main 2>/dev/null; then
+              git checkout --ours altstore/source.json 2>/dev/null || true
+              git add -A
+              git commit -q --no-edit --allow-empty 2>/dev/null || true
             fi
             sleep 3
           done
