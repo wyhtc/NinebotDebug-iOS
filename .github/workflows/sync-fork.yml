@@ -145,10 +145,10 @@ jobs:
         if: steps.sync.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 必须显式指定仓库：脚本里加过 upstream remote，gh 会把它推断成目标仓库
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # 用 push 令牌推的提交不会触发 push 事件，必须显式派发；
-          # 触发前等 GitHub 索引新提交，避免派发到旧 commit
           sleep 5
-          gh workflow run ios.yml --ref main
-          echo "已派发 ios.yml（ref=main）"
+          gh workflow run ios.yml --repo "$GH_REPO" --ref main
+          echo "已派发 ios.yml（$GH_REPO@main）"
