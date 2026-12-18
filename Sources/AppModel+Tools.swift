@@ -231,6 +231,7 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
+    case tftMenuV17Legacy
     case tftStock
     case customDIS
     case customTFT
@@ -246,6 +247,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 实用菜单 v19.4"
+        case .tftMenuV17Legacy: return "TFT 功率面板 v17（回滚）"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -281,7 +283,16 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 实用菜单（安卓 2.9.1）。\n"
-                    + "⚠️ 必须与「灯效固件 v14 TFT R4」成对刷写，只刷一个会导致车辆设置菜单通讯异常。"
+                    + "⚠️ 必须与「灯效固件 v14 TFT R4」或「魔改 R4」成对刷写。\n"
+                    + "只刷一个会导致车辆设置菜单通讯异常；魔改 R4 少了 v19.4，新菜单项也不会出现。"
+            )
+        case .tftMenuV17Legacy:
+            let asset = FirmwareCatalog.mzMixPowerPanelV17
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "旧的功率面板组合，用于回滚到「灯效 v14 Settings + TFT v17」。\n"
+                    + "回滚时 DIS 也要一起刷回 Settings 版，否则同样是不配套。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -338,6 +349,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixMenuV194)
+        case .tftMenuV17Legacy:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingFirmware:

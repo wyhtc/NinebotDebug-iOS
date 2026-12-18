@@ -616,10 +616,17 @@ struct UpstreamReplicaView: View {
                     }
                 }
                 if model.profile == .mzmix2024 {
-                    UpOperationRow(title: "TFT 功率面板 v17",
-                                   subtitle: FirmwareCatalog.mzMixPowerPanelV17.fileName,
+                    UpOperationRow(title: "刷入 TFT 实用菜单 v19.4",
+                                   subtitle: "R4 / 魔改 R4 的配套 TFT · 必须成对刷写，否则菜单通讯异常",
                                    enabled: model.authenticated) {
                         model.requestWrite(.tftPowerPanel)
+                    }
+                    .padding(.top, 10)
+
+                    UpOperationRow(title: "回滚 TFT 功率面板 v17",
+                                   subtitle: "旧组合回滚用 · 需同时刷回灯效 v14 Settings",
+                                   enabled: model.authenticated) {
+                        model.requestWrite(.tftMenuV17Legacy)
                     }
                     .padding(.top, 10)
                 }
