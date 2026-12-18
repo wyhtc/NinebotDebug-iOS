@@ -16,6 +16,9 @@ permissions:
   contents: write
   issues: write
   actions: write
+  # 上游会新增/修改 .github/workflows/*，缺这个权限 push 会被
+  # "refusing to allow a GitHub App to create or update workflow" 拒绝
+  workflows: write
 
 concurrency:
   group: sync-fork
