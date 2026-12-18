@@ -43,7 +43,7 @@ struct RootView: View {
                     Button {
                         model.requestWrite(.tftPowerPanel)
                     } label: {
-                        writeLabel("TFT 功率面板 v17", FirmwareCatalog.mzMixPowerPanelV17.fileName, symbol: "gauge.with.dots.needle.67percent")
+                        writeLabel("TFT 实用菜单 v19.4", FirmwareCatalog.mzMixMenuV194.fileName, symbol: "gauge.with.dots.needle.67percent")
                     }
                     .disabled(!canWrite)
                     throttleLightSection
@@ -381,7 +381,7 @@ struct RootView: View {
                     Button {
                         model.requestWrite(.lightingFirmware)
                     } label: {
-                        writeLabel("写入灯效固件 v14", lightingStatusText(model), symbol: "lightbulb.led")
+                        writeLabel("写入灯效固件 v14 TFT R4", lightingStatusText(model), symbol: "lightbulb.led")
                     }
                     .disabled(!canWrite)
                 }

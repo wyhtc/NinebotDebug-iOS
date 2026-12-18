@@ -18,6 +18,22 @@ jobs:
       - name: Preflight (firmware hashes + catalog)
         run: sh scripts/preflight.sh
 
+      - name: Resolve android version (android-track)
+        # 分支 android-track 绕开 iOS 上游，版本号直接跟安卓 NinebotDebug 的最新 Release
+        if: github.ref == 'refs/heads/android-track'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=$(gh api repos/EVWD1337/NinebotDebug/releases/latest --jq .tag_name 2>/dev/null || true)
+          if [ -z "${TAG:-}" ]; then
+            TAG=$(gh api repos/EVWD1337/NinebotDebug/tags --jq '.[0].name' 2>/dev/null || true)
+          fi
+          V=$(echo "${TAG#v}" | grep -oE '^[0-9]+(\.[0-9]+)*')
+          echo "安卓最新 ${TAG} → 固件版本 ${V}"
+          echo "AN_VERSION=${V}" >> "$GITHUB_ENV"
+          echo "MARKETING_VERSION=${V}" >> "$GITHUB_ENV"
+
       - name: Show Xcode version
         run: xcodebuild -version
 
@@ -69,21 +85,49 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
+      - name: Resolve IPA name
+        run: |
+          set -euo pipefail
+          # 分支出包带版本号便于区分；main 保持上游命名，避免影响上游发布步骤
+          if [ -n "${AN_VERSION:-}" ]; then
+            echo "IPA_NAME=NinebotDebug-${AN_VERSION}-unsigned.ipa" >> "$GITHUB_ENV"
+          else
+            echo "IPA_NAME=No.9.ipa" >> "$GITHUB_ENV"
+          fi
+
       - name: Package Payload
         run: |
           APP="build/Build/Products/Release-iphoneos/NinebotDebug.app"
           test -d "$APP"
-          rm -rf Payload No.9.ipa
+          rm -rf Payload "$IPA_NAME"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry No.9.ipa Payload
-          ls -lh No.9.ipa
+          zip -qry "$IPA_NAME" Payload
+          ls -lh "$IPA_NAME"
 
       - uses: actions/upload-artifact@v4
         with:
           name: No9-ipa
-          path: No.9.ipa
+          path: ${{ env.IPA_NAME }}
           retention-days: 30
+
+      - name: Publish android-track release
+        # 分支发到独立 tag android-vX.Y.Z，绝不覆盖主线 vX.Y 的 Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/android-track'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="android-v${AN_VERSION}"
+          NOTE="自动构建的未签名 IPA（固件对齐安卓 NinebotDebug v${AN_VERSION}，绕过 iOS 上游）。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA_NAME" --clobber
+            gh release edit "$TAG" --title "No.9调试 安卓跟进 ${AN_VERSION}" --notes "$NOTE"
+            echo "已就地更新 ${TAG}"
+          else
+            gh release create "$TAG" "$IPA_NAME" --title "No.9调试 安卓跟进 ${AN_VERSION}" --notes "$NOTE"
+            echo "已新建 ${TAG}"
+          fi
 
       - name: Publish release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

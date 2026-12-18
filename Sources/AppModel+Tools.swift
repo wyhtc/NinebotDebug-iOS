@@ -240,10 +240,10 @@ enum WriteKind {
         case .disSpeed: return "DIS 显示解锁"
         case .disRescue: return "DIS F2Z 救砖"
         case .nzmixBoost: return "NZMIX 加速爆闪"
-        case .lightingFirmware: return "灯效固件 v14"
+        case .lightingFirmware: return "灯效固件 v14 TFT R4"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
-        case .tftPowerPanel: return "TFT 功率面板 v17"
+        case .tftPowerPanel: return "TFT 实用菜单 v19.4"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -275,10 +275,11 @@ enum WriteKind {
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n刷入后才能在「MZ3 速度显示」里切换开关。"
             )
         case .tftPowerPanel:
-            let asset = FirmwareCatalog.mzMixPowerPanelV17
+            let asset = FirmwareCatalog.mzMixMenuV194
             return Description(
                 title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
+                message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 实用菜单（安卓 2.9.1）。\n"
+                    + "⚠️ 必须与「灯效固件 v14 TFT R4」成对刷写，只刷一个会导致车辆设置菜单通讯异常。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -290,7 +291,8 @@ enum WriteKind {
             let asset = FirmwareCatalog.lightingFirmware
             return Description(
                 title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\n仅适用于 MZMIX2024 的 DIS v601。写入后 DIS 才支持 F2/F3 的灯光设置命令。"
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n仅适用于 MZMIX2024 的 DIS v601。写入后 DIS 才支持 F2/F3 的灯光设置命令，并启用彩虹灯效与行车灯配色轮换。\n"
+                    + "⚠️ 必须与「TFT 实用菜单 v19.4」成对刷写，只刷一个会导致车辆设置菜单通讯异常。"
             )
         case .nzmixBoost:
             let asset = FirmwareCatalog.nzmixBoost
@@ -324,7 +326,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixMenuV194)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingFirmware:

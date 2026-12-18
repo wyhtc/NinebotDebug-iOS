@@ -106,12 +106,22 @@ enum FirmwareCatalog {
         size: 404_728, label: "FZ330 显示解速 v4", thirdParty: false
     )
 
-    /// 独立灯效固件 v14：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
+    /// 独立灯效固件 v14 TFT R4：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
+    /// 来源：安卓 NinebotDebug v2.9.1。与 TFT 实用菜单 v19.4 是配套组合，
+    /// 只刷其中一个会导致车辆设置菜单通讯异常，两个都要刷。
     static let lightingFirmware = FirmwareAsset(
+        fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_TFT_R4_blueEncrypt.bin",
+        sha256: "77c36de59ecd2dcea6e660bf70fddbd4611982922536879fa5ba96feeff4fd5c",
+        plainSha256: "4a15bcbc9deaf585941c1e9549d778d81f8f53532e4b2418e7539b7cd3e01fce",
+        size: 392968, label: "灯效固件 v14 TFT R4（DIS v601）", thirdParty: false
+    )
+
+    /// v14 Settings（2.9.0 世代，配 TFT v17）：已被 TFT R4 版取代，保留在包里用于回滚旧组合。
+    static let lightingFirmwareV14Legacy = FirmwareAsset(
         fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_blueEncrypt.bin",
         sha256: "17aa57aea3f6c1460d5287d249ea969ec3fc9bc8e2cbdb861e5659959077669a",
         plainSha256: "d62ea68701a012125b6f03f5edaeef170e57e79bd8ccb4d0f8e75f983c165432",
-        size: 392968, label: "灯效固件 v14（DIS v601）", thirdParty: false
+        size: 392968, label: "灯效固件 v14（旧组合，回滚用）", thirdParty: false
     )
 
     // MARK: 2.8.7 新增
@@ -140,7 +150,15 @@ enum FirmwareCatalog {
         size: 412776, label: "Fz3 110 显示解速 v14.1.11", thirdParty: false
     )
 
-    /// MZ MIX 2024 TFT 电压/电流/功率面板包
+    /// MZ MIX 2024 TFT 实用菜单 v19.4（安卓 v2.9.1 配套包，与 DIS v14 TFT R4 成对刷写）
+    static let mzMixMenuV194 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_practical_v19_4_blueEncrypt.bin",
+        sha256: "f18b363b4e31bec5e6acc3a830b90d7d8941900da47ac7914f30b1b695bedd76",
+        plainSha256: "2d309bb9da2840f04d4dc0052061ee9841e0c6a743020c1ae579f22d15d60ff9",
+        size: 1_812_784, label: "TFT 实用菜单 v19.4", thirdParty: false
+    )
+
+    /// MZ MIX 2024 TFT 电压/电流/功率面板包（旧组合，回滚用）
     static let mzMixPowerPanelV17 = FirmwareAsset(
         fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
         sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
