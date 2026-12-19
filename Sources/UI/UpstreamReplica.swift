@@ -639,10 +639,10 @@ struct UpstreamReplicaView: View {
                 }
 
                 if model.profile == .mzmix2024 {
-                    UpOperationRow(title: "TFT 氮气槽 v58（原厂 UI + 功率判定）",
-                                   subtitle: FirmwareCatalog.mzMixNosV58.fileName + " · 6 个调用点 + MD5 已重算，可写入",
+                    UpOperationRow(title: "TFT 氮气槽 v59（原厂 UI + 功率判定）",
+                                   subtitle: FirmwareCatalog.mzMixNosV59.fileName + " · 6 个调用点 + 304 字节洞代码，MD5 已重算",
                                    enabled: model.authenticated) {
-                        model.requestWrite(.tftNosV58)
+                        model.requestWrite(.tftNosV59)
                     }
                     .padding(.top, 10)
                 }
