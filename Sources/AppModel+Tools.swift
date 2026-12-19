@@ -231,7 +231,7 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
-    case tftNosV60
+    case tftNosV61
     case tftStock
     case customDIS
     case customTFT
@@ -241,7 +241,7 @@ enum WriteKind {
     /// 避免像 v56 那样漏配、被当成 DIS 固件写进去（设备会以 IAP BEGIN status=1 拒绝）。
     var isTFT: Bool {
         switch self {
-        case .tftStock, .customTFT, .tftPowerPanel, .tftNosV60:
+        case .tftStock, .customTFT, .tftPowerPanel, .tftNosV61:
             return true
         case .disStock, .disSpeed, .disRescue, .nzmixBoost, .lightingFirmware,
              .lightingV5, .mz3SpeedToggleFirmware, .mz3TftEgg, .customDIS:
@@ -260,7 +260,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
-        case .tftNosV60: return "TFT 氮气槽 v60"
+        case .tftNosV61: return "TFT 氮气槽 v61"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -297,13 +297,14 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
             )
-        case .tftNosV60:
-            let asset = FirmwareCatalog.mzMixNosV60
+        case .tftNosV61:
+            let asset = FirmwareCatalog.mzMixNosV61
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
                     + "底包 v17 功率面板，正文只多了 304 字节（6 个调用点 + 304 字节洞代码），头 0x0C / 0x10 沿用 v17。\n\n"
-                    + "镜像头 0x1C 那 16 字节是 MD5(正文)，设备收完会在 CRC 阶段复算，对不上就回 status=8，v60 已重算。\n\n"
+                    + "镜像头 0x1C 那 16 字节是 MD5(正文)，设备收完会在 CRC 阶段复算，对不上就回 status=8，v61 已重算。\n\n"
+                    + "状态机挂在帧刷新 tick 上（面板不显示也在走时间），功率只认正向（刹车回充不再掉条）；\n"
                     + "静止时把 0x22 原值透传（渲染跟 v17 静止完全一致），只有真爆发才切激活态；\n"
                     + "A/1/2 档（字段 0x42，(v-1)≤2）走原厂隐藏分支，明确无氮气；\n"
                     + "功率 5250W 起判、4950W 以下停扣，爆发 15s、冷却 45s，蓄满才能再触发。"
@@ -364,8 +365,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
-        case .tftNosV60:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV60)
+        case .tftNosV61:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV61)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:
