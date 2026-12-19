@@ -14,13 +14,14 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     case mzmax2025 = "MZMAX2025"
     case nzmix = "NZMIX"
     case f90m = "F90M / 老款 FZMix"
+    case vzmix = "VZ MIX"
+    case mz1_30 = "MZ1 30"
 
     var id: String { rawValue }
 
     var isMzMix: Bool { self == .mzmix2024 }
     /// 2.7.9 起：TFT v342 属于 F2z 110；F2z 110 Max 没有 TFT，也没有救砖包。
     var hasTFT: Bool { isMzMix || self == .f2z110 || self == .mz3_30 || self == .fz330 || self == .mzmax2025 || self == .fz3_110 }
-    var hasRescue: Bool { self == .f2z110 }
 
     var subtitle: String {
         switch self {
@@ -37,11 +38,13 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .mzmax2025: return "MZMAX2025 候选"
         case .nzmix: return "NZMIX V1.3.14"
         case .f90m: return "F90M 解速 v2.5.11"
+        case .vzmix: return "VZ MIX v3.2.7"
+        case .mz1_30: return "MZ1 30 v2.0.4"
         }
     }
 
     var isThirdPartySpeed: Bool {
-        self == .mmax2 || self == .mzmix25 || self == .nzmix || self == .f90m
+        self == .mmax2 || self == .mzmix25 || self == .nzmix || self == .f90m || self == .vzmix || self == .mz1_30
     }
 
     var hasStock: Bool { true }
@@ -66,7 +69,6 @@ struct FirmwareAsset {
     var plainFileName: String {
         passthrough ? fileName : fileName.replacingOccurrences(of: ".bin", with: ".fw")
     }
-    var shortName: String { fileName.replacingOccurrences(of: "_blueEncrypt.bin", with: "") }
 }
 
 enum FirmwareCatalog {
@@ -113,7 +115,7 @@ enum FirmwareCatalog {
         fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_TFT_R4_blueEncrypt.bin",
         sha256: "77c36de59ecd2dcea6e660bf70fddbd4611982922536879fa5ba96feeff4fd5c",
         plainSha256: "4a15bcbc9deaf585941c1e9549d778d81f8f53532e4b2418e7539b7cd3e01fce",
-        size: 392968, label: "灯效固件 v14 TFT R4（DIS v601）", thirdParty: false
+        size: 392968, label: "DIS 菜单配套固件 v14 TFT R4", thirdParty: false
     )
 
     /// 自用魔改 R4：以官方 v14 TFT R4 为基底，叠加灯效 v5 的 53 字节改动
@@ -176,12 +178,43 @@ enum FirmwareCatalog {
         size: 1_812_784, label: "TFT 实用菜单 v19.4", thirdParty: false
     )
 
-    /// MZ MIX 2024 TFT 电压/电流/功率面板包（旧组合，回滚用）
+    /// MZ MIX 2024 TFT 功率面板 v17（配魔改 v5 / 灯效 v14 Settings 的旧组合）
     static let mzMixPowerPanelV17 = FirmwareAsset(
         fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
         sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
         plainSha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
         size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
+    )
+
+
+    // MARK: 2.9.1 新增：VZ MIX / MZ1 30（第三方用户上传）
+
+    static let vzmixStock = FirmwareAsset(
+        fileName: "VZMIX_DIS_v3_2_7_stock.bin",
+        sha256: "c6fec3c61b19a26b4b8e0c13e858a9d1d9ef21780ac816309944a8869b08734c",
+        plainSha256: "56dd6c62915eed07c48b383f52828cd0fd08e08f1f0f685c915030119f0f7c21",
+        size: 99888, label: "VZ MIX 原厂 v3.2.7", thirdParty: true
+    )
+
+    static let vzmixSpeed = FirmwareAsset(
+        fileName: "VZMIX_DIS_v3_2_7_speed.bin",
+        sha256: "99d1da481d9b840d6dc93832f6f8b0e861500fe8c97161cdbf709e387fe23e62",
+        plainSha256: "0a1b2aef6f24b754146feed166e5f90370ae55e8e5b7c3c21f65821f90f3d03e",
+        size: 99888, label: "VZ MIX 解速 v3.2.7（第三方用户上传）", thirdParty: true
+    )
+
+    static let mz1Stock = FirmwareAsset(
+        fileName: "MZ1_30_DIS_v2_0_4_stock.bin",
+        sha256: "01f9ae9a0d97ad2ec249cd91a7e3d6f72966a82d85221165a961a26fa35de80b",
+        plainSha256: "f834fb5624927b3e6ae8706d778dd9c277c29c097834a53d31f98f5e672e43ba",
+        size: 367104, label: "MZ1 30 原厂 v2.0.4", thirdParty: true
+    )
+
+    static let mz1Speed = FirmwareAsset(
+        fileName: "MZ1_30_DIS_v2_0_4_speed_kw.bin",
+        sha256: "af40988b50df9ca53ca9f7d3587661e673ca4394d25ab6a44b678f5dbd1028d5",
+        plainSha256: "eb8485047b1eb2c1b2c0fb96fc32a0b2b2d30f60e96aeedc968eb95af82f02de",
+        size: 367104, label: "MZ1 30 解速 + KW v2.0.4（第三方用户上传）", thirdParty: true
     )
 
     // MARK: 2.8.4 新增（第三方上传）
@@ -379,6 +412,8 @@ enum FirmwareCatalog {
         case .mzmax2025: return mzmix25Stock
         case .nzmix: return nzmixStock
         case .f90m: return f90mStock
+        case .vzmix: return vzmixStock
+        case .mz1_30: return mz1Stock
         case .mmax2: return mmax2Stock
         case .mzmix25: return mzmix25Stock
         case .f2z110: return f2zStock
@@ -397,6 +432,8 @@ enum FirmwareCatalog {
         case .mzmax2025: return mzmax2025Candidate
         case .nzmix: return nzmixDisplay
         case .f90m: return f90mSpeed
+        case .vzmix: return vzmixSpeed
+        case .mz1_30: return mz1Speed
         case .mmax2: return mmax2Speed
         case .mzmix25: return mzmix25Speed
         case .f2z110: return f2zSpeed
@@ -411,14 +448,7 @@ enum FirmwareCatalog {
         return profile.isMzMix ? tftStock : nil
     }
 
-    /// MZ3 30 的 TFT 彩蛋版（上游 2.8.2 新增）
-    static func extraTFT(for profile: FirmwareProfile) -> FirmwareAsset? {
-        profile == .mz3_30 ? mz3TftEgg : nil
-    }
 
-    static func speedToggle(for profile: FirmwareProfile) -> FirmwareAsset? {
-        profile == .mz3_30 ? mz3SpeedToggle : nil
-    }
 
     /// 只有 F2z 有救砖包：用 MZ2024 引导头包住 F2Z v865 载荷，
     /// 给那些被原厂 MZ2024 DIS 引导层拒绝 raw F2ZVCU 的车用。
@@ -483,6 +513,8 @@ enum FirmwareCatalog {
         for case let url? in candidates {
             if let data = try? Data(contentsOf: url), !data.isEmpty { return data }
         }
+        // 未直接打包的派生固件：按 delta 补丁从 base 重建
+        if let rebuilt = FirmwareDeltas.rebuild(fileName) { return rebuilt }
         return nil
     }
 

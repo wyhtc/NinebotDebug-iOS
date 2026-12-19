@@ -87,11 +87,6 @@ enum LightingProtocol {
         Settings(parking: defaultState(parking), running: defaultState(running))
     }
 
-    static func alternatingSecondColor(_ zone: Int) -> Color {
-        zone == parking
-            ? Color(red: 0, green: 215/255, blue: 1)
-            : Color(red: 1, green: 79/255, blue: 216/255)
-    }
 
     static func packMode(_ mode: Int, _ strobeHz: Int) -> Int {
         mode | ((max(minStrobeHz, min(maxStrobeHz, strobeHz)) - minStrobeHz) << 3)
@@ -147,7 +142,6 @@ enum LightingProtocol {
         )
     }
 
-    static func zoneName(_ zone: Int) -> String { zone == parking ? "P 档灯" : "行车灯" }
 
     static func frame(_ payload: [UInt8]) -> Data {
         Data([0x5A, 0xA5, UInt8(payload.count & 0xFF), UInt8(btId), UInt8(boardId),

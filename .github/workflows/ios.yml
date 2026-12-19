@@ -64,13 +64,34 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: Resolve version (fork / monotonic across workflow rebuilds)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # GITHUB_RUN_NUMBER 在 workflow 文件重建后从 0 重计，会打出比历史更小的
+          # 版本号并覆盖已有 Release，所以按历史最大 v2.9.0.N tag 递增。
+          MAX=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 500 --json tagName \
+                 --jq '[.[].tagName | capture("^v2\\.9\\.0\\.(?<n>[0-9]+)$")
+                       | .n | tonumber] | max // 0' | tr -d '[:space:]')
+          # FLOOR: 2026-12 清掉历史 2.9.0 系列 Release 后，现存 tag 最大只有 2.8.x，
+          # 只靠上面的 MAX 会让版本号退回 2.9.0.1。把已发过的最低水位写死兜底。
+          FLOOR=142
+          if [ "$MAX" -lt "$FLOOR" ]; then
+            echo "现存最大 tag 版 ${MAX} 低于水位 ${FLOOR}，按水位递增"
+            MAX=$FLOOR
+          fi
+          N=$((MAX + 1))
+          echo "MARKETING_VERSION=2.9.0.$N" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$N" >> "$GITHUB_ENV"
+          echo "版本号 2.9.0.${N} (仓库历史最大 ${MAX})"
+
       - name: Build (no code signing)
         id: build
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            export MARKETING_VERSION="2.9.0.${GITHUB_RUN_NUMBER}"
-          fi
+          # fork: MARKETING_VERSION 已由 Resolve version 按历史最大 tag 递增生成
           echo "MARKETING_VERSION=${MARKETING_VERSION:-2.9.0}" >> "$GITHUB_ENV"
           xcodebuild \
             -project NinebotDebug.xcodeproj \
@@ -79,7 +100,7 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build \
             MARKETING_VERSION="${MARKETING_VERSION:-2.9.0}" \
-            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            CURRENT_PROJECT_VERSION="${BUILD_NUMBER:-$GITHUB_RUN_NUMBER}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -130,17 +151,20 @@ jobs:
           fi
 
       - name: Publish release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: ncipollo/release-action@v1
         with:
           tag: v${{ env.MARKETING_VERSION }}
           name: No.9调试 ${{ env.MARKETING_VERSION }}
-          body: "自动构建的未签名 IPA。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          bodyFile: RELEASE_NOTES.md
           artifacts: No.9.ipa
           token: ${{ secrets.GITHUB_TOKEN }}
+          # fork: 日常装机主线是 android-track 的 android-vX.Y.Z，main 的 iOS 跟进包
+          # 不要抢 latest 别名，否则每出一次 main 包 latest 就被顶走。
+          makeLatest: false
 
       - name: Prune old releases (keep 5)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: false  # fork: 保留全部历史 Release 便于回滚，禁止自动剪枝
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -156,7 +180,7 @@ jobs:
               done
 
       - name: Refresh AltStore source
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: |
           set -euo pipefail
           SIZE=$(wc -c < No.9.ipa | tr -d ' ')
