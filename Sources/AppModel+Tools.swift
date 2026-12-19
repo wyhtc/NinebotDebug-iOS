@@ -233,6 +233,8 @@ enum WriteKind {
     case mz3TftEgg
     case tftPowerPanel
     case tftMenuV17Legacy
+    case tftNosV55
+    case tftNosV57
     case tftStock
     case customDIS
     case customTFT
@@ -250,6 +252,8 @@ enum WriteKind {
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 实用版 v19.4"
         case .tftMenuV17Legacy: return "TFT 功率面板 v17"
+        case .tftNosV55: return "TFT 氮气动画 v55"
+        case .tftNosV57: return "TFT 氮气槽 v57"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -295,6 +299,24 @@ enum WriteKind {
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
                     + "配套「魔改 v5」或「灯效 v14 Settings」使用（v17 组合）。\n"
                     + "刷它时 DIS 也要刷成 Settings 基底版本，否则同样是不配套。"
+            )
+        case .tftNosV55:
+            let asset = FirmwareCatalog.tftNosV55
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "测试向固件：v17 功率面板镜像 + NOS 槽动态绘制。\n"
+                    + "配套 DIS 用 v14 Settings 基底（魔改 v5），不是 R4 + v19.4。\n"
+                    + "⚠️ 仅用于验证氮气显示，日常骑行建议刷回 v17。"
+            )
+        case .tftNosV57:
+            let asset = FirmwareCatalog.tftNosV57
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "测试向固件：status(0x22) 恒返回 2 强制画出氮气槽，percent(0x3B) 直通真实值。\n"
+                    + "屏幕上出现的百分比只可能来自模块本身。\n"
+                    + "配套 DIS 用 v14 Settings 基底（魔改 v5）；配 R4 + v19.4 会不配套。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -362,6 +384,10 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixMenuV194)
         case .tftMenuV17Legacy:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
+        case .tftNosV55:
+            return try FirmwareCatalog.load(FirmwareCatalog.tftNosV55)
+        case .tftNosV57:
+            return try FirmwareCatalog.load(FirmwareCatalog.tftNosV57)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingFirmware:

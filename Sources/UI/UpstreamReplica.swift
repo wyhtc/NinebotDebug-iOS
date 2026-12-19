@@ -653,6 +653,26 @@ struct UpstreamReplicaView: View {
                     .padding(.top, 10)
                 }
 
+                if model.profile == .mzmix2024 {
+                    UpSectionLabel(text: "氮气测试固件")
+                        .padding(.top, 20)
+
+                    VStack(spacing: 10) {
+                        UpOperationRow(title: "刷入氮气动画 v55",
+                                       subtitle: "v17 基底 + NOS 槽动效 · 配 v14 Settings（魔改 v5），测试用",
+                                       enabled: model.authenticated) {
+                            model.requestWrite(.tftNosV55)
+                        }
+
+                        UpOperationRow(title: "刷入氮气槽 v57",
+                                       subtitle: "status 恒 2 强制画槽 · percent 直通真实值 · 配 v14 Settings（魔改 v5）",
+                                       enabled: model.authenticated) {
+                            model.requestWrite(.tftNosV57)
+                        }
+                    }
+                    .padding(.top, 10)
+                }
+
                 UpOperationRow(title: model.customDIS.map { "自定义 DIS：\($0.name)" } ?? "选择自定义 DIS 文件",
                                enabled: true) {
                     importIsTFT = false

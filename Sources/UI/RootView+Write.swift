@@ -176,6 +176,24 @@ extension RootView {
                                    symbol: "gauge.with.dots.needle.33percent")
                     }
                     .disabled(!canWrite)
+
+                    Button {
+                        model.requestWrite(.tftNosV55)
+                    } label: {
+                        writeLabel("刷入氮气动画 v55",
+                                   "v17 基底 · 测试用 · 配 v14 Settings",
+                                   symbol: "wind")
+                    }
+                    .disabled(!canWrite)
+
+                    Button {
+                        model.requestWrite(.tftNosV57)
+                    } label: {
+                        writeLabel("刷入氮气槽 v57",
+                                   "status 恒 2 · percent 直通 · 配 v14 Settings",
+                                   symbol: "aqi.medium")
+                    }
+                    .disabled(!canWrite)
                 }
 
                 // 灯条 / 油门爆闪 / 灯效与诊断：仅 MZMIX2024

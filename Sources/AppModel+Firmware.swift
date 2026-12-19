@@ -142,7 +142,7 @@ extension AppModel {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT, .tftPowerPanel, .tftMenuV17Legacy:
+                case .tftStock, .customTFT, .tftPowerPanel, .tftMenuV17Legacy, .tftNosV55, .tftNosV57:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)

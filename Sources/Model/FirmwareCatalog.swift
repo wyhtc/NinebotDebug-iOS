@@ -187,6 +187,26 @@ enum FirmwareCatalog {
     )
 
 
+    // MARK: 氮气测试固件（TFT · MzMix v341 基底）
+
+    /// 氮气动画 v55：v17 功率面板镜像 + NOS 槽动态绘制。
+    /// 测试向固件，配套 DIS 用 v14 Settings 基底（魔改 v5）那一套，不是 R4 + v19.4。
+    static let tftNosV55 = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_anim_v55_blueEncrypt.bin",
+        sha256: "18abfebca05588dbd115a7865f3bb1bf294c394cb46c66cd777b2f914bd330ba",
+        plainSha256: "1acc848c8096fa890606d3d293d58d019923fd4094d89eed72954ced2ffccac5",
+        size: 1_796_400, label: "氮气动画 v55", thirdParty: true
+    )
+
+    /// 氮气槽 v57：v17 功率面板镜像 + 15 字节补丁。status(0x22) 恒返回 2 强制走槽绘制分支，
+    /// percent(0x3B) 完整透传，屏幕上出现的百分比只可能来自模块真值。
+    static let tftNosV57 = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_pt_v57_blueEncrypt.bin",
+        sha256: "79c897f412627b3a91bac3497b0d3dffa67d06af7e6e381bd1d5aeec13d650bd",
+        plainSha256: "c20559ab6da352f1e95e5ee110064c1b8f6412837953289ee100f0aabe26bf30",
+        size: 1_796_400, label: "氮气槽 v57（直通）", thirdParty: true
+    )
+
     // MARK: 2.9.1 新增：VZ MIX / MZ1 30（第三方用户上传）
 
     static let vzmixStock = FirmwareAsset(
