@@ -115,6 +115,9 @@ jobs:
           bodyFile: RELEASE_NOTES.md
           artifacts: No.9.ipa
           token: ${{ secrets.GITHUB_TOKEN }}
+          # fork: 日常装机主线是 android-track 的 android-vX.Y.Z，main 的 iOS 跟进包
+          # 不要抢 latest 别名，否则每出一次 main 包 latest 就被顶走。
+          makeLatest: false
 
       - name: Prune old releases (keep 5)
         if: false  # fork: 保留全部历史 Release 便于回滚，禁止自动剪枝
