@@ -249,7 +249,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 实用菜单 v19.4"
-        case .tftMenuV17Legacy: return "TFT 功率面板 v17（回滚）"
+        case .tftMenuV17Legacy: return "TFT 功率面板 v17"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -293,8 +293,8 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "旧的功率面板组合，用于回滚到「灯效 v14 Settings + TFT v17」。\n"
-                    + "回滚时 DIS 也要一起刷回 Settings 版，否则同样是不配套。"
+                    + "配套「魔改 v5」或「灯效 v14 Settings」使用（v17 组合）。\n"
+                    + "刷它时 DIS 也要刷成 Settings 基底版本，否则同样是不配套。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -308,8 +308,8 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
                     + "自用改版 v5 原始版本：25 解锁 + 功率峰值爆闪默认开（阈值 90%、基准 5700W）+ 紫/黄配色。\n"
-                    + "⚠️ 必须与「TFT 功率面板 v17」成对刷写。这是已经实车跑过的旧组合，"
-                    + "用来从 R4 回滚；配 v19.4 会菜单通讯异常。"
+                    + "⚠️ 必须与「TFT 功率面板 v17」成对刷写。这套组合已实车跑过；"
+                    + "配 v19.4 会菜单通讯异常。"
             )
         case .lightingFirmwareMagic:
             let asset = FirmwareCatalog.lightingFirmwareMagicR4

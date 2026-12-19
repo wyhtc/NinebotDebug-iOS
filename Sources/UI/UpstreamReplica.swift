@@ -543,14 +543,6 @@ struct UpstreamReplicaView: View {
                             model.requestWrite(.lightingFirmwareMagic)
                         }
 
-                        UpButton(
-                            title: "刷入魔改 v5（旧组合）",
-                            subtitle: "同一套参数（25 解锁 / 爆闪 90% / 5700W / 紫黄），但基底是 v14 Settings —— 必须配 TFT v17；想从 R4 退回已经实车跑过的老组合就用这条",
-                            height: 66,
-                            enabled: model.authenticated
-                        ) {
-                            model.requestWrite(.lightingFirmwareMagicV5)
-                        }
                         HStack(spacing: 6) {
                             Circle()
                                 .fill(model.lightingFirmwareReady == true ? Up.accent
@@ -640,10 +632,24 @@ struct UpstreamReplicaView: View {
                     }
                     .padding(.top, 10)
 
-                    UpOperationRow(title: "回滚 TFT 功率面板 v17",
-                                   subtitle: "旧组合回滚用 · 需同时刷回灯效 v14 Settings",
-                                   enabled: model.authenticated) {
-                        model.requestWrite(.tftMenuV17Legacy)
+                }
+
+                if model.profile == .mzmix2024 {
+                    UpSectionLabel(text: "历史固件")
+                        .padding(.top, 20)
+
+                    VStack(spacing: 10) {
+                        UpOperationRow(title: "刷入魔改 v5（紫闪 · 解25 · 5700W · 90%）",
+                                       subtitle: "v14 Settings 基底 · 配套 TFT 功率面板 v17",
+                                       enabled: model.authenticated) {
+                            model.requestWrite(.lightingFirmwareMagicV5)
+                        }
+
+                        UpOperationRow(title: "刷入 TFT 功率面板 v17",
+                                       subtitle: "配套魔改 v5 / 灯效 v14 Settings",
+                                       enabled: model.authenticated) {
+                            model.requestWrite(.tftMenuV17Legacy)
+                        }
                     }
                     .padding(.top, 10)
                 }
