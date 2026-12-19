@@ -333,7 +333,6 @@ struct UpstreamReplicaView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
     }
 
     private var connectionHero: some View {
@@ -711,7 +710,6 @@ struct UpstreamReplicaView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
     }
 
     // MARK: 状态条
@@ -817,7 +815,7 @@ struct UpSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
                     UpSectionLabel(text: "外观")
@@ -853,7 +851,7 @@ struct UpSettingsSheet: View {
                     .buttonStyle(.plain)
                     .padding(.top, 10)
                     .sheet(isPresented: $showDisclaimer) {
-                        NavigationStack {
+                        CompatNavigationStack {
                             DisclaimerDocumentView(colorScheme: model.appearance.colorScheme)
                                 .toolbar {
                                     ToolbarItem(placement: .topBarTrailing) {
@@ -903,7 +901,7 @@ struct UpLogSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(model.logLines.enumerated()), id: \.offset) { _, line in
