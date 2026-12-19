@@ -228,6 +228,7 @@ enum WriteKind {
     case nzmixBoost
     case lightingFirmware
     case lightingFirmwareMagic
+    case lightingFirmwareMagicV5
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
@@ -244,6 +245,7 @@ enum WriteKind {
         case .nzmixBoost: return "NZMIX 加速爆闪"
         case .lightingFirmware: return "灯效固件 v14 TFT R4"
         case .lightingFirmwareMagic: return "魔改灯效 R4 v5"
+        case .lightingFirmwareMagicV5: return "魔改灯效 v5（旧组合）"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 实用菜单 v19.4"
@@ -299,6 +301,15 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ3 30 的 TFT 彩蛋固件（上游 2.8.2）。"
+            )
+        case .lightingFirmwareMagicV5:
+            let asset = FirmwareCatalog.lightingFirmwareMagicV5
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "自用改版 v5 原始版本：25 解锁 + 功率峰值爆闪默认开（阈值 90%、基准 5700W）+ 紫/黄配色。\n"
+                    + "⚠️ 必须与「TFT 功率面板 v17」成对刷写。这是已经实车跑过的旧组合，"
+                    + "用来从 R4 回滚；配 v19.4 会菜单通讯异常。"
             )
         case .lightingFirmwareMagic:
             let asset = FirmwareCatalog.lightingFirmwareMagicR4
@@ -357,6 +368,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.lightingFirmware)
         case .lightingFirmwareMagic:
             return try FirmwareCatalog.load(FirmwareCatalog.lightingFirmwareMagicR4)
+        case .lightingFirmwareMagicV5:
+            return try FirmwareCatalog.load(FirmwareCatalog.lightingFirmwareMagicV5)
         case .nzmixBoost:
             return try FirmwareCatalog.load(FirmwareCatalog.nzmixBoost)
         case .disRescue:

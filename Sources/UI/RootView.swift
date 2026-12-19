@@ -421,6 +421,13 @@ struct RootView: View {
                         writeLabel("写入魔改 R4（紫闪+解25）v5", "自用改版 · 配 TFT v19.4", symbol: "wand.and.stars")
                     }
                     .disabled(!canWrite)
+
+                    Button {
+                        model.requestWrite(.lightingFirmwareMagicV5)
+                    } label: {
+                        writeLabel("写入魔改 v5（旧组合）", "同参数 · 基底 v14 Settings · 配 TFT v17", symbol: "arrow.uturn.backward.circle")
+                    }
+                    .disabled(!canWrite)
                 }
 
                 if model.profile == .f2z110 {

@@ -125,6 +125,15 @@ enum FirmwareCatalog {
         size: 392968, label: "魔改 R4（紫闪+解25）v5", thirdParty: true
     )
 
+    /// 自用魔改 v5：v14 Settings 基底 + 53 字节（紫/黄配色、25 解锁默认开、爆闪 5700W/90%）。
+    /// 配 TFT 功率面板 v17，是 R4 之前的老组合；与魔改 R4 是同一套参数、不同基底。
+    static let lightingFirmwareMagicV5 = FirmwareAsset(
+        fileName: "DIS_v601_v4_Lighting_BLE_v14_unlock25_v5_blueEncrypt.bin",
+        sha256: "6282736f715bd5a2028e4f1e9a11b3ee30831a8a4e4483b4991d70c1ef0b51da",
+        plainSha256: "1f981ea69d4e37cbb04d43bed87e67357bd9b9c12418c168a57f7da095efe0af",
+        size: 392968, label: "魔改 v5（紫闪+解25）配 TFT v17", thirdParty: true
+    )
+
     /// v14 Settings（2.9.0 世代，配 TFT v17）：已被 TFT R4 版取代，保留在包里用于回滚旧组合。
     static let lightingFirmwareV14Legacy = FirmwareAsset(
         fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_blueEncrypt.bin",

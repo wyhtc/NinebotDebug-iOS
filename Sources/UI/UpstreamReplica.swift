@@ -542,6 +542,15 @@ struct UpstreamReplicaView: View {
                         ) {
                             model.requestWrite(.lightingFirmwareMagic)
                         }
+
+                        UpButton(
+                            title: "刷入魔改 v5（旧组合）",
+                            subtitle: "同一套参数（25 解锁 / 爆闪 90% / 5700W / 紫黄），但基底是 v14 Settings —— 必须配 TFT v17；想从 R4 退回已经实车跑过的老组合就用这条",
+                            height: 66,
+                            enabled: model.authenticated
+                        ) {
+                            model.requestWrite(.lightingFirmwareMagicV5)
+                        }
                         HStack(spacing: 6) {
                             Circle()
                                 .fill(model.lightingFirmwareReady == true ? Up.accent
