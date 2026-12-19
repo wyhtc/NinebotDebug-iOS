@@ -230,10 +230,12 @@ enum PowerPeak {
             Color(red: Double(secondRed)/255, green: Double(secondGreen)/255, blue: Double(secondBlue)/255)
         }
 
+        /// 未连接/未读取时界面上显示的预设，与自用灯效固件 v5 的出厂默认一致：
+        /// 启用爆闪、阈值 90%、主色紫 #992ABD、第二色黄 #FEFA41
         static let `default` = Settings(
-            enabled: false, thresholdPercent: 75, mode: LightingProtocol.strobe,
-            red: 255, green: 105, blue: 180,
-            secondRed: 0, secondGreen: 215, secondBlue: 255,
+            enabled: true, thresholdPercent: 90, mode: LightingProtocol.strobe,
+            red: 0x99, green: 0x2A, blue: 0xBD,
+            secondRed: 0xFE, secondGreen: 0xFA, secondBlue: 0x41,
             strobeHz: LightingProtocol.defaultStrobeHz
         )
     }

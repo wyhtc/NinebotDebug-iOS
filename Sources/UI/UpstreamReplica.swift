@@ -226,17 +226,17 @@ struct UpstreamReplicaView: View {
         VStack(spacing: 0) {
             header
             GeometryReader { geo in
-                ZStack(alignment: .topLeading) {
+                ZStack {
                     vehiclePage
-                        .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                        .frame(width: geo.size.width)
                         .offset(x: page == 0 ? 0 : -geo.size.width)
                         .allowsHitTesting(page == 0)
                     firmwarePage
-                        .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                        .frame(width: geo.size.width)
                         .offset(x: page == 1 ? 0 : geo.size.width)
                         .allowsHitTesting(page == 1)
                 }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .frame(width: geo.size.width, alignment: .leading)
             }
             .clipped()
             .animation(.easeInOut(duration: 0.26), value: page)
@@ -257,6 +257,13 @@ struct UpstreamReplicaView: View {
     }
 
     /// 从 Info.plist 读取，随每次构建自动更新（如 2.8.8.109 → 2.8.8）
+    /// 设置页里的完整版本（版本 + build），排查问题时用
+    static var fullVersion: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "\(v) b\(b)"
+    }
+
     static var appVersion: String {
         let raw = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
         let parts = raw.split(separator: ".")
@@ -313,6 +320,7 @@ struct UpstreamReplicaView: View {
                             .padding(.top, 8)
                         }
                     }
+                    .padding(.top, 12)
                     UpCollapsible(title: "灯效") {
                         UpDiagnosticsContent(model: model)
                     }
@@ -841,10 +849,15 @@ struct UpSettingsSheet: View {
                         .preferredColorScheme(model.appearance.colorScheme)
                     }
 
-                    Text("固件写入有风险，请确认车型与固件包匹配。")
+                    Text("版本 \(UpstreamReplicaView.fullVersion)")
                         .font(.system(size: 11))
                         .foregroundStyle(Up.muted)
                         .padding(.top, 18)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("固件写入有风险，请确认车型与固件包匹配。")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Up.muted)
+                        .padding(.top, 6)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(24)
@@ -860,7 +873,10 @@ struct UpSettingsSheet: View {
         }
         .preferredColorScheme(model.appearance.colorScheme)
         .fullScreenCover(isPresented: $showFull) {
-            RootView(model: model)
+            RootView(model: model, onClose: {
+                showFull = false
+                dismiss()
+            })
         }
     }
 }

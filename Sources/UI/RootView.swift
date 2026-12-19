@@ -7,9 +7,14 @@ struct RootView: View {
     /// 独立打开（无参）时退回自建实例。
     @ObservedObject private var model: AppModel
 
+    /// 从安卓界面「完整功能」进入时传入，返回即关闭整个设置层回到安卓界面；
+    /// 独立打开时为 nil，不显示返回按钮。
+    private let onClose: (() -> Void)?
+
     @MainActor
-    init(model: AppModel? = nil) {
+    init(model: AppModel? = nil, onClose: (() -> Void)? = nil) {
         _model = ObservedObject(wrappedValue: model ?? AppModel())
+        self.onClose = onClose
     }
 
     @AppStorage("fold.foldAdvanced") private var foldAdvanced = false
@@ -84,6 +89,23 @@ struct RootView: View {
                 }
             }
             .navigationTitle("No.9调试")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let onClose {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            onClose()
+                        } label: {
+                            HStack(spacing: 2) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 15, weight: .semibold))
+                                Text("返回")
+                                    .font(.system(size: 16))
+                            }
+                        }
+                    }
+                }
+            }
             .alert(item: $model.alert) { state in
                 Alert(title: Text(state.title), message: Text(state.message), dismissButton: .default(Text("好")))
             }
@@ -957,8 +979,8 @@ struct RootView: View {
 
     private func lightingStatusText(_ model: AppModel) -> String {
         switch model.lightingFirmwareReady {
-        case .some(true): return "当前 DIS：灯效 v14 已就绪"
-        case .some(false): return "当前 DIS：未检测到 v14，刷完才有灯光设置"
+        case .some(true): return "当前 DIS：灯效固件已就绪"
+        case .some(false): return "当前 DIS：未检测到灯效固件，刷完才有灯光设置"
         case .none: return "DIS v601 专用，刷完才有灯光设置"
         }
     }
