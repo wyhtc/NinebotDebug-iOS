@@ -69,8 +69,8 @@ struct RootView: View {
             .navigationTitle("No.9调试")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let onClose {
-                    ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    if let onClose {
                         Button("‹ 返回") { onClose() }
                     }
                 }

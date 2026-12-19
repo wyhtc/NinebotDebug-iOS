@@ -25,6 +25,10 @@ enum LightingProtocol {
     static let maxStrobeHz = 10
     static let defaultStrobeHz = 4
 
+    static func zoneName(_ zone: Int) -> String {
+        zone == parking ? "驻车灯效" : "行车灯效"
+    }
+
     static func modeName(_ mode: Int) -> String {
         ["常亮", "爆闪", "呼吸", "双色交替", "彩虹"][max(0, min(4, mode))]
     }
