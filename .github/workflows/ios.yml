@@ -59,6 +59,13 @@ jobs:
           MAX=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 500 --json tagName \
                  --jq '[.[].tagName | capture("^v2\\.9\\.0\\.(?<n>[0-9]+)$")
                        | .n | tonumber] | max // 0' | tr -d '[:space:]')
+          # FLOOR: 2026-12 清掉历史 2.9.0 系列 Release 后，现存 tag 最大只有 2.8.x，
+          # 只靠上面的 MAX 会让版本号退回 2.9.0.1。把已发过的最低水位写死兜底。
+          FLOOR=142
+          if [ "$MAX" -lt "$FLOOR" ]; then
+            echo "现存最大 tag 版 ${MAX} 低于水位 ${FLOOR}，按水位递增"
+            MAX=$FLOOR
+          fi
           N=$((MAX + 1))
           echo "MARKETING_VERSION=2.9.0.$N" >> "$GITHUB_ENV"
           echo "BUILD_NUMBER=$N" >> "$GITHUB_ENV"
