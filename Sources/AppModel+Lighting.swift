@@ -128,7 +128,7 @@ extension AppModel {
             guard let self else { return }
             let ok = await self.client.probeLightingFirmware()
             await MainActor.run { self.lightingFirmwareReady = ok }
-            self.appendLog(ok ? "[EBS] 灯效协议可用（DIS v14）" : "[EBS] 未检测到灯效固件 v14")
+            self.appendLog(ok ? "[EBS] 灯效协议可用（v14 TFT R4）" : "[EBS] 未检测到 DIS 菜单配套固件 v14")
             self.restoreDisplayCapIfNeeded()
         }
     }

@@ -66,7 +66,7 @@ extension RootView {
                     Button {
                         model.requestWrite(.lightingFirmware)
                     } label: {
-                        writeLabel("写入灯效固件 v14", lightingStatusText(model), symbol: "lightbulb.led")
+                        writeLabel("写入 DIS 菜单配套固件 v14 TFT R4", lightingStatusText(model), symbol: "lightbulb.led")
                     }
                     .disabled(!canWrite)
                 }
@@ -144,7 +144,7 @@ extension RootView {
                     Button {
                         model.requestWrite(.tftPowerPanel)
                     } label: {
-                        writeLabel("TFT 功率面板 v17",
+                        writeLabel("TFT 实用版 v19.4",
                                    FirmwareCatalog.mzMixPowerPanelV17.fileName,
                                    symbol: "gauge.with.dots.needle.67percent")
                     }
@@ -194,7 +194,7 @@ extension RootView {
             stepHeader(3, "写入 · DIS 0x01", done: false, current: model.authenticated)
         } footer: {
             if model.authenticated {
-                if (model.profile == .nzmix || model.profile == .f90m) {
+                if model.profile.isThirdPartySpeed {
                     Text("该方案为第三方用户上传固件，容器格式与板型兼容性未经作者验证，写入前请自行确认。")
                 } else {
                     Text(model.selfTestOK == true

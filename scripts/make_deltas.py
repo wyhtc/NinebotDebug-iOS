@@ -30,8 +30,10 @@ PAIRS = [
     ("MZMAX2025_DIS_candidate.fw", "MZMIX25_stock.fw"),
     ("NZMIX_DIS_v314_displayv4.fw", "NZMIX_DIS_v314_stock.fw"),
     ("NZMIX_DIS_ThirdParty_PurpleStrobe.fw", "NZMIX_DIS_v314_stock.fw"),
-    ("TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.fw",
+    ("TFT_Z019CYX25E8C8297_v341_practical_v19_4_blueEncrypt.fw",
      "TFT_Z019CYX25E8C8297_v341_blueEncrypt.fw"),
+    ("VZMIX_DIS_v3_2_7_speed.fw", "VZMIX_DIS_v3_2_7_stock.fw"),
+    ("MZ1_30_DIS_v2_0_4_speed_kw.fw", "MZ1_30_DIS_v2_0_4_stock.fw"),
 ]
 
 

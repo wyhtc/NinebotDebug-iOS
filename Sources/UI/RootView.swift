@@ -25,7 +25,7 @@ struct RootView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 connectionSection
                 authSection

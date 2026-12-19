@@ -3,6 +3,7 @@ import UIKit
 
 struct LogView: View {
     @ObservedObject var model: AppModel
+    @State private var showShare = false
 
     var body: some View {
         List {
@@ -18,16 +19,16 @@ struct LogView: View {
         .navigationTitle("运行日志")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button {
                         UIPasteboard.general.string = model.logLines.joined(separator: "\n")
                     } label: {
                         Label("复制全部", systemImage: "doc.on.doc")
                     }
-                    ShareLink(item: model.logLines.joined(separator: "\n"),
-                              subject: Text("No.9调试 运行日志"),
-                              message: Text("分享运行日志")) {
+                    Button {
+                        showShare = true
+                    } label: {
                         Label("导出 / 分享日志", systemImage: "square.and.arrow.up")
                     }
                     Button(role: .destructive) {
@@ -39,6 +40,9 @@ struct LogView: View {
                     Image(systemName: "ellipsis.circle")
                 }
             }
+        }
+        .sheet(isPresented: $showShare) {
+            ActivityShareView(items: [model.logLines.joined(separator: "\n")])
         }
     }
 }
@@ -214,7 +218,7 @@ struct SavedKeysView: View {
         .navigationTitle("已保存密钥")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button("清空", role: .destructive) { confirmClear = true }
                     .disabled(model.savedKeys.isEmpty)
             }

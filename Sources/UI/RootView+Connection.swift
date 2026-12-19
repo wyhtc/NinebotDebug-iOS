@@ -29,11 +29,11 @@ extension RootView {
     var connectionSection: some View {
         Section {
             if model.connected {
-                LabeledContent("车辆", value: model.deviceTitle)
+                LabeledRow("车辆", value: model.deviceTitle)
                 if let serial = model.identity?.serial {
-                    LabeledContent("序列号", value: serial)
+                    LabeledRow("序列号", value: serial)
                 }
-                LabeledContent("状态") {
+                LabeledRow("状态") {
                     Text(model.status)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -45,7 +45,7 @@ extension RootView {
                     Label("断开连接", systemImage: "bolt.slash")
                 }
             } else {
-                LabeledContent("状态") {
+                LabeledRow("状态") {
                     Text(model.status)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -107,7 +107,7 @@ extension RootView {
                     Text("连接车辆后可认证").foregroundStyle(.secondary)
                 }
             } else if model.authenticated {
-                LabeledContent("状态") {
+                LabeledRow("状态") {
                     Text("已认证").foregroundStyle(.green)
                 }
                 Button {
@@ -127,8 +127,8 @@ extension RootView {
                     }
                 }
             } else {
-                LabeledContent("车端密钥", value: model.identity?.savedKey == true ? "已保存" : "未保存")
-                LabeledContent("本机密钥", value: model.hasSavedKey ? "Keychain" : "无")
+                LabeledRow("车端密钥", value: model.identity?.savedKey == true ? "已保存" : "未保存")
+                LabeledRow("本机密钥", value: model.hasSavedKey ? "Keychain" : "无")
 
                 Button {
                     model.pair()

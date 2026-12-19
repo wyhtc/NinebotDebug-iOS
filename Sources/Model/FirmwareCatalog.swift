@@ -14,6 +14,8 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     case mzmax2025 = "MZMAX2025"
     case nzmix = "NZMIX"
     case f90m = "F90M / 老款 FZMix"
+    case vzmix = "VZ MIX"
+    case mz1_30 = "MZ1 30"
 
     var id: String { rawValue }
 
@@ -36,11 +38,13 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .mzmax2025: return "MZMAX2025 候选"
         case .nzmix: return "NZMIX V1.3.14"
         case .f90m: return "F90M 解速 v2.5.11"
+        case .vzmix: return "VZ MIX v3.2.7"
+        case .mz1_30: return "MZ1 30 v2.0.4"
         }
     }
 
     var isThirdPartySpeed: Bool {
-        self == .mmax2 || self == .mzmix25 || self == .nzmix || self == .f90m
+        self == .mmax2 || self == .mzmix25 || self == .nzmix || self == .f90m || self == .vzmix || self == .mz1_30
     }
 
     var hasStock: Bool { true }
@@ -106,10 +110,10 @@ enum FirmwareCatalog {
 
     /// 独立灯效固件 v14：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
     static let lightingFirmware = FirmwareAsset(
-        fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_blueEncrypt.bin",
-        sha256: "17aa57aea3f6c1460d5287d249ea969ec3fc9bc8e2cbdb861e5659959077669a",
-        plainSha256: "d62ea68701a012125b6f03f5edaeef170e57e79bd8ccb4d0f8e75f983c165432",
-        size: 392968, label: "灯效固件 v14（DIS v601）", thirdParty: false
+        fileName: "DIS_v601_v4_Lighting_BLE_v14_Settings_TFT_R4_blueEncrypt.bin",
+        sha256: "77c36de59ecd2dcea6e660bf70fddbd4611982922536879fa5ba96feeff4fd5c",
+        plainSha256: "4a15bcbc9deaf585941c1e9549d778d81f8f53532e4b2418e7539b7cd3e01fce",
+        size: 392968, label: "DIS 菜单配套固件 v14 TFT R4", thirdParty: false
     )
 
     // MARK: 2.8.7 新增
@@ -140,10 +144,41 @@ enum FirmwareCatalog {
 
     /// MZ MIX 2024 TFT 电压/电流/功率面板包
     static let mzMixPowerPanelV17 = FirmwareAsset(
-        fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
-        sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
-        plainSha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
-        size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
+        fileName: "TFT_Z019CYX25E8C8297_v341_practical_v19_4_blueEncrypt.bin",
+        sha256: "f18b363b4e31bec5e6acc3a830b90d7d8941900da47ac7914f30b1b695bedd76",
+        plainSha256: "2d309bb9da2840f04d4dc0052061ee9841e0c6a743020c1ae579f22d15d60ff9",
+        size: 1812784, label: "TFT 实用版 v19.4（DIS v601）", thirdParty: false
+    )
+
+
+    // MARK: 2.9.1 新增：VZ MIX / MZ1 30（第三方用户上传）
+
+    static let vzmixStock = FirmwareAsset(
+        fileName: "VZMIX_DIS_v3_2_7_stock.bin",
+        sha256: "c6fec3c61b19a26b4b8e0c13e858a9d1d9ef21780ac816309944a8869b08734c",
+        plainSha256: "56dd6c62915eed07c48b383f52828cd0fd08e08f1f0f685c915030119f0f7c21",
+        size: 99888, label: "VZ MIX 原厂 v3.2.7", thirdParty: true
+    )
+
+    static let vzmixSpeed = FirmwareAsset(
+        fileName: "VZMIX_DIS_v3_2_7_speed.bin",
+        sha256: "99d1da481d9b840d6dc93832f6f8b0e861500fe8c97161cdbf709e387fe23e62",
+        plainSha256: "0a1b2aef6f24b754146feed166e5f90370ae55e8e5b7c3c21f65821f90f3d03e",
+        size: 99888, label: "VZ MIX 解速 v3.2.7（第三方用户上传）", thirdParty: true
+    )
+
+    static let mz1Stock = FirmwareAsset(
+        fileName: "MZ1_30_DIS_v2_0_4_stock.bin",
+        sha256: "01f9ae9a0d97ad2ec249cd91a7e3d6f72966a82d85221165a961a26fa35de80b",
+        plainSha256: "f834fb5624927b3e6ae8706d778dd9c277c29c097834a53d31f98f5e672e43ba",
+        size: 367104, label: "MZ1 30 原厂 v2.0.4", thirdParty: true
+    )
+
+    static let mz1Speed = FirmwareAsset(
+        fileName: "MZ1_30_DIS_v2_0_4_speed_kw.bin",
+        sha256: "af40988b50df9ca53ca9f7d3587661e673ca4394d25ab6a44b678f5dbd1028d5",
+        plainSha256: "eb8485047b1eb2c1b2c0fb96fc32a0b2b2d30f60e96aeedc968eb95af82f02de",
+        size: 367104, label: "MZ1 30 解速 + KW v2.0.4（第三方用户上传）", thirdParty: true
     )
 
     // MARK: 2.8.4 新增（第三方上传）
@@ -341,6 +376,8 @@ enum FirmwareCatalog {
         case .mzmax2025: return mzmix25Stock
         case .nzmix: return nzmixStock
         case .f90m: return f90mStock
+        case .vzmix: return vzmixStock
+        case .mz1_30: return mz1Stock
         case .mmax2: return mmax2Stock
         case .mzmix25: return mzmix25Stock
         case .f2z110: return f2zStock
@@ -359,6 +396,8 @@ enum FirmwareCatalog {
         case .mzmax2025: return mzmax2025Candidate
         case .nzmix: return nzmixDisplay
         case .f90m: return f90mSpeed
+        case .vzmix: return vzmixSpeed
+        case .mz1_30: return mz1Speed
         case .mmax2: return mmax2Speed
         case .mzmix25: return mzmix25Speed
         case .f2z110: return f2zSpeed

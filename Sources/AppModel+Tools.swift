@@ -240,10 +240,10 @@ enum WriteKind {
         case .disSpeed: return "DIS 显示解锁"
         case .disRescue: return "DIS F2Z 救砖"
         case .nzmixBoost: return "NZMIX 加速爆闪"
-        case .lightingFirmware: return "灯效固件 v14"
+        case .lightingFirmware: return "DIS 菜单配套固件 v14 TFT R4"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
-        case .tftPowerPanel: return "TFT 功率面板 v17"
+        case .tftPowerPanel: return "TFT 实用版 v19.4"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -278,7 +278,7 @@ enum WriteKind {
             let asset = FirmwareCatalog.mzMixPowerPanelV17
             return Description(
                 title: asset.label,
-                message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
+                message: "\(asset.fileName)\nsize \(asset.size)\n\nMZMIX2024 的 TFT 实用版 v19.4（上游 2.9.1）。与 DIS 菜单配套固件 v14 TFT R4 需配套刷写。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg

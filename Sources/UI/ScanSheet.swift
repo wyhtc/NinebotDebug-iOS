@@ -8,7 +8,7 @@ struct ScanSheet: View {
     @State private var nameDraft = ""
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 Section {
                     Toggle("显示未命名的 BLE 设备", isOn: $showUnnamed)
@@ -53,11 +53,11 @@ struct ScanSheet: View {
             .navigationTitle("选择车辆")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     Button("重新扫描") { model.startScan(unfiltered: showUnnamed) }
                         .disabled(model.scanning)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("关闭") { dismiss() }
                 }
             }
@@ -124,7 +124,7 @@ struct DisclaimerView: View {
     @State private var agreed = false
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("固件写入免责声明")
@@ -144,10 +144,10 @@ struct DisclaimerView: View {
             .navigationTitle("免责声明")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     Button("退出") { onCancel() }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("进入应用") { onAccept() }.disabled(!agreed)
                 }
             }

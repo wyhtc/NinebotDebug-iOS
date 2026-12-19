@@ -112,7 +112,7 @@ jobs:
         with:
           tag: v${{ env.MARKETING_VERSION }}
           name: No.9调试 ${{ env.MARKETING_VERSION }}
-          body: "自动构建的未签名 IPA。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          bodyFile: RELEASE_NOTES.md
           artifacts: No.9.ipa
           token: ${{ secrets.GITHUB_TOKEN }}
 
