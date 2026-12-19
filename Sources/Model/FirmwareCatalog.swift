@@ -174,6 +174,10 @@ enum FirmwareCatalog {
     /// - v60：静止透传 0x22，贴图正确。
     /// - v61：状态机从"绘制函数"搬到 **帧刷新 tick（0x0C0CAEB0，LVGL lv_tick_inc）**，
     ///   面板不显示时（多媒体界面）照样走时间；功率只认正向（回充/刹车负功率不再计入）。
+    /// - 显示三分支：A/1/4 档返回 0（原厂把 8 个进度元素打 LV_OBJ_FLAG_HIDDEN，只留 DISABLE）；
+    ///   2/3 档静止返回 1（静态空槽）；爆发返回 2。
+    /// - 原厂 0x0C03D388 只加 HIDDEN 不清，原厂车 0x22 恒 0 永远用不到反向操作；
+    ///   我们补了 clear_hidden：返回 1/2 时把 0x0C03D444 表里 8 个对象清掉 bit0 并 invalidate，否则一次 DISABLE 就永久卡死。
     ///
     /// 判据与节奏（全在仪表内跑，不联手机、不自学习、断电重开行为一致）：
     /// - 功率：直接读字段表 `*(u16*)(*(u32*)0x20017D8C + 0x50)`，避开 getter 的互斥锁（中断上下文里不能加锁）
@@ -182,8 +186,8 @@ enum FirmwareCatalog {
     /// - 时基：tick 每次 +2，1 单位 = 1ms；爆发 +6/次（15s 满槽）、冷却 -2/次（45s 回满）
     static let mzMixNosV61 = FirmwareAsset(
         fileName: "TFT_MzMix_v341_nos_v61.bin",
-        sha256: "cf9e90cace448cb752fb775a960107388acb72abc5fd3ab7c85126c558daadb8",
-        plainSha256: "cf9e90cace448cb752fb775a960107388acb72abc5fd3ab7c85126c558daadb8",
+        sha256: "d07f4867c1c9c512d2aa75326d3b74cfbfb548cf4394cb6e74e99d985ae491f6",
+        plainSha256: "d07f4867c1c9c512d2aa75326d3b74cfbfb548cf4394cb6e74e99d985ae491f6",
         size: 1_796_396, label: "TFT 氮气槽 v61（原厂 UI + 车机功率判定）", thirdParty: false,
         passthrough: true
     )
