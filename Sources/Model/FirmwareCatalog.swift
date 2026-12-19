@@ -182,8 +182,8 @@ enum FirmwareCatalog {
     /// - 时基：tick 每次 +2，1 单位 = 1ms；爆发 +6/次（15s 满槽）、冷却 -2/次（45s 回满）
     static let mzMixNosV61 = FirmwareAsset(
         fileName: "TFT_MzMix_v341_nos_v61.bin",
-        sha256: "41e174550a3e9f62f74f85699ff6adf5f77b7e60e43bd7ab4864b2e38d7e1473",
-        plainSha256: "41e174550a3e9f62f74f85699ff6adf5f77b7e60e43bd7ab4864b2e38d7e1473",
+        sha256: "cf9e90cace448cb752fb775a960107388acb72abc5fd3ab7c85126c558daadb8",
+        plainSha256: "cf9e90cace448cb752fb775a960107388acb72abc5fd3ab7c85126c558daadb8",
         size: 1_796_396, label: "TFT 氮气槽 v61（原厂 UI + 车机功率判定）", thirdParty: false,
         passthrough: true
     )
