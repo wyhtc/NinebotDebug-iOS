@@ -26,6 +26,9 @@ entries = re.findall(
 passthrough = re.findall(
     r'fileName:\s*"([^"]+\.bin)",\s*sha256:\s*"([0-9a-f]{64})",\s*plainSha256:\s*"[0-9a-f]*",\s*size:\s*([\d_]+),\s*label:\s*"[^"]*",\s*thirdParty:\s*\w+,\s*\n?\s*passthrough:\s*true',
     src, re.S)
+# 透传条目同时满足上面的普通资产正则，这里剔除，避免要求不存在的 .fw
+_pt = {n for n, _, _ in passthrough}
+entries = [e for e in entries if e[0] not in _pt]
 print(f"清单条目: {len(entries)}")
 
 seen = set()

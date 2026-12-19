@@ -157,24 +157,29 @@ enum FirmwareCatalog {
     /// MZ MIX 2024 TFT 电压/电流/功率面板包
     static let mzMixPowerPanelV17 = FirmwareAsset(
         fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
-        sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
+        sha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
         plainSha256: "acd6cd037105637813da265bb7758cce4a4d38ca035280ce882a6b2faab1a3c3",
-        size: 1796400, label: "TFT 功率面板 v17", thirdParty: false
+        size: 1_796_396, label: "TFT 功率面板 v17", thirdParty: false,
+        passthrough: true
     )
 
-    /// MZ MIX 2024 氮气槽动效包：基于 v17 功率面板底包，只加 1 个跳板 + 154 字节洞代码。
-    /// 状态机：满槽且功率 > 4500W 进入释放，> 3000W 维持（每 2 次刷新 -4%），
-    /// 松油门（≤3000W）当帧停扣并回充，扣空后冷却 30 次刷新再回充。
-    /// MZ MIX 2024 氮气诊断探针：v17 功率面板底包，每次读取 0x3B 就把百分比 +7%（到 100 归零）。
-    /// 用途：判断屏幕到底会不会周期性来读氮气百分比——数字在跳 = 有驱动，钉死 = 只读一次。
-    /// 氮气槽 v57：上游 v17 功率面板镜像 + 15 字节补丁（不碰 0x0C / 0x10 头部字段）。
-    /// 0x22（status）一律返回 2 —— 只为了让 UI 走「status==2」的绘制分支把槽画出来；
-    /// 0x3B（percent）完整透传，屏幕上出现的百分比只能来自模块真值，不自算。
-    static let mzMixNosV57 = FirmwareAsset(
-        fileName: "TFT_MzMix_v341_nos_pt_v57.bin",
-        sha256: "79c897f412627b3a91bac3497b0d3dffa67d06af7e6e381bd1d5aeec13d650bd",
-        plainSha256: "c20559ab6da352f1e95e5ee110064c1b8f6412837953289ee100f0aabe26bf30",
-        size: 1796400, label: "TFT 氮气槽 v57（直通真实数据）", thirdParty: false
+    /// 氮气槽 v58：v17 功率面板镜像 + 6 个调用点替换 + 218 字节洞代码（file 0x190D2C）。
+    ///
+    /// 写入不进去的根因（已定位）：镜像头 0x1C..0x2B 是 `MD5(image[0x400:])`，设备在 CRC
+    /// 阶段会复算整个正文比对，v57 改了正文却没更新这 16 字节 → 必然 status=8。
+    /// v58 改完正文后重算 MD5，头 0x0C / 0x10 仍旧沿用 v17。
+    ///
+    /// 逻辑（全部在仪表内跑，不联手机、不自学习、断电重开行为一致）：
+    /// - 门控：字段 0x42（档位，原厂 0x0C038C2A 写 / 0x0C043506 读）∈{1,2,3} 直接隐藏，对应 1 档 / A 档
+    /// - 百分比：本地槽 0..15000ms，爆发 +dt、冷却 -dt/3（45s 回满），pct=(15075-tank)/150
+    /// - 触发：|0x50| ≥ 525（0x50 单位 10W，原厂 POWER 面板 0x0C03E880 按 |0x50|/100 显示 kW）
+    ///   → 5250W 起判；< 495（4950W）判为松油门停扣；蓄满才能再次触发
+    static let mzMixNosV58 = FirmwareAsset(
+        fileName: "TFT_MzMix_v341_nos_v58.bin",
+        sha256: "6718b9499093a51d07d95bb3a234dc224ac420bc6a5aebc9731ed74692664cf8",
+        plainSha256: "6718b9499093a51d07d95bb3a234dc224ac420bc6a5aebc9731ed74692664cf8",
+        size: 1_796_396, label: "TFT 氮气槽 v58（原厂 UI + 车机功率判定）", thirdParty: false,
+        passthrough: true
     )
 
     // MARK: 2.8.4 新增（第三方上传）
@@ -352,11 +357,14 @@ enum FirmwareCatalog {
 
     // MARK: TFT
 
+    /// TFT 板只认明文 RAW4TFT 镜像，收到 TEA 加密整包一定在 CRC 阶段被拒（status=8），
+    /// 所以 TFT 资产一律 passthrough 原样发送，不做二次加密。
     static let tftStock = FirmwareAsset(
         fileName: "TFT_Z019CYX25E8C8297_v341_blueEncrypt.bin",
-        sha256: "6610f143cc2c11b0ede7815db923e775f0751aea42653995b7eb063c02583bfa",
+        sha256: "eb809308aa043a356abac550c10ca100f64c8b3a29fe4d31fd1ba040aa735abf",
         plainSha256: "eb809308aa043a356abac550c10ca100f64c8b3a29fe4d31fd1ba040aa735abf",
-        size: 1_791_280, label: "TFT 原厂 Z019CYX25E8C8297 v341", thirdParty: false
+        size: 1_791_276, label: "TFT 原厂 Z019CYX25E8C8297 v341", thirdParty: false,
+        passthrough: true
     )
 
     // MARK: - 选择

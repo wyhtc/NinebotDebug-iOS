@@ -231,7 +231,7 @@ enum WriteKind {
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case tftPowerPanel
-    case tftNosV57
+    case tftNosV58
     case tftStock
     case customDIS
     case customTFT
@@ -241,7 +241,7 @@ enum WriteKind {
     /// 避免像 v56 那样漏配、被当成 DIS 固件写进去（设备会以 IAP BEGIN status=1 拒绝）。
     var isTFT: Bool {
         switch self {
-        case .tftStock, .customTFT, .tftPowerPanel, .tftNosV57:
+        case .tftStock, .customTFT, .tftPowerPanel, .tftNosV58:
             return true
         case .disStock, .disSpeed, .disRescue, .nzmixBoost, .lightingFirmware,
              .lightingV5, .mz3SpeedToggleFirmware, .mz3TftEgg, .customDIS:
@@ -260,7 +260,7 @@ enum WriteKind {
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftPowerPanel: return "TFT 功率面板 v17"
-        case .tftNosV57: return "TFT 氮气槽 v57"
+        case .tftNosV58: return "TFT 氮气槽 v58"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -297,14 +297,14 @@ enum WriteKind {
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
             )
-        case .tftNosV57:
-            let asset = FirmwareCatalog.mzMixNosV57
+        case .tftNosV58:
+            let asset = FirmwareCatalog.mzMixNosV58
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n"
-                    + "底包是上游 v17 功率面板镜像，只改了 15 个字节：0x0C / 0x10 头部字段原样保留（厂商镜像这三个字段的取值规律至今没解出来，不动它最安全）。\n\n"
-                    + "改的是 TFT 侧 getter 的 byte 分支：字段 0x22（status）读完一律返回 2，只为了让界面走「status==2」的绘制分支把槽画出来；字段 0x3B（百分比）一个字节都没动，全透传。\n\n"
-                    + "所以屏上的数字只能来自云盒真值：会掉 = 有真值；恒 0 = 车上没这条数据，换任何 TFT 固件都不会动。只写 TFT（0x03），不动 DIS。"
+                    + "底包 v17 功率面板，正文只多了 236 字节（6 个调用点 + 218 字节洞代码），头 0x0C / 0x10 沿用 v17。\n\n"
+                    + "这次刷得进去：镜像头 0x1C 那 16 字节是 MD5(正文)，设备收完会在 CRC 阶段复算，v57 改了正文没更新它 → status=8；v58 已重算。\n\n"
+                    + "逻辑全在仪表里跑，不需要手机：档位 1/A（字段 0x42∈{1,2,3}）隐藏；功率 5250W 起判、4950W 以下停扣（0x50 单位 10W，525/495）；爆发 15s、冷却 45s；蓄满才能再触发。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -362,8 +362,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:
             return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
-        case .tftNosV57:
-            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV57)
+        case .tftNosV58:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixNosV58)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingV5:
