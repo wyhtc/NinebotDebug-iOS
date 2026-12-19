@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 struct RootView: View {
     /// 由 Replica 界面「完整功能」入口传入同一个 AppModel，保证切换界面时蓝牙不断；
     /// 独立打开（无参）时退回自建实例。
-    @ObservedObject private var model: AppModel
+    @ObservedObject var model: AppModel
 
     /// 从安卓界面「完整功能」进入时传入，返回即关闭整个设置层回到安卓界面。
     private let onClose: (() -> Void)?
