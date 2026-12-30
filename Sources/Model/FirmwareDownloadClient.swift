@@ -2,7 +2,7 @@ import Foundation
 
 /// Only GitHub supplies the catalog. The CDN can serve bytes, never paths or checksums.
 enum FirmwareDownloadClient {
-    private static let repo = "huajiaoshu520/NinebotDebug-iOS"
+    private static let repo = "wyhtc/NinebotDebug-iOS"
     private static let catalog = "Resources/FirmwareIndex/catalog.json"
     private static let session = URLSession(configuration: configuration(accelerated: false))
     private static let cdnSession = URLSession(configuration: configuration(accelerated: true))

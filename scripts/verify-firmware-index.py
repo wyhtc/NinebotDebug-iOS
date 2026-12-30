@@ -24,7 +24,7 @@ from typing import NamedTuple
 from urllib.request import HTTPRedirectHandler, build_opener
 
 RESOURCES = Path(__file__).resolve().parents[1] / "Resources"
-RAW = "https://raw.githubusercontent.com/huajiaoshu520/NinebotDebug-iOS"
+RAW = "https://raw.githubusercontent.com/wyhtc/NinebotDebug-iOS"
 MAX_SIZE = 16 * 1024 * 1024
 
 # Keep board and profile checks independent of the index being reviewed.
@@ -36,7 +36,8 @@ PROFILES = STOCK_TFT | {"Cz90", "MMAX110 Mk2", "MZ MIX 25", "F2z 110 Max", "NZMI
 MARKET = {"mmax2TftMarket8_257": "2.5.17", "mmax2TftMarket8_262": "2.6.2"}
 TFT = {
     "tftStock": STOCK_TFT, "mz3TftEgg": {"MZ3 30"},
-    **dict.fromkeys(("mzMixPowerPanel", "tftEva01", "tftEva02", "tftChiren"), {"MZMIX2024"}),
+    **dict.fromkeys(("mzMixPowerPanel", "mzMixPowerPanelV17", "tftEva01", "tftEva02", "tftChiren"),
+                    {"MZMIX2024"}),
     **dict.fromkeys(("mmax2TftReference", "mmax2TftCardToggle", "mmax2TftCardToggle262", *MARKET), {MMAX}),
 }
 DIS = {
@@ -44,7 +45,7 @@ DIS = {
     "disVoltageStock": MIX, "disVoltageUnlock": MIX, "disRescue": {"F2z 110"},
     "nzmixPurpleStrobe": {"NZMIX"}, "mz3SpeedToggleFirmware": {"MZ3 30"},
     **dict.fromkeys(("lightingFirmware", "lightingFirmwareV12", "lightingFirmwareV13",
-                     "lightingFirmwareV14"), {"MZMIX2024"}),
+                     "lightingFirmwareV14", "lightingMagicV5"), {"MZMIX2024"}),
 }
 ALLOWED = {**DIS, **TFT, "lightingBase": {"F2z 110 Max"}}
 # FirmwareEntry.family groups older kinds with their current replacement.

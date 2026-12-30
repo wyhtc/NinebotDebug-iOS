@@ -2375,6 +2375,8 @@ enum WriteKind: String, Codable, CaseIterable {
     case lightingFirmwareV13
     case lightingFirmwareV14
     case mzMixPowerPanel
+    case mzMixPowerPanelV17
+    case lightingMagicV5
     case tftEva01
     case tftEva02
     case tftChiren
@@ -2396,7 +2398,7 @@ enum WriteKind: String, Codable, CaseIterable {
         #if THEME_STORE && !NTM_LOCAL
         case .mmax2TftMarket8_257, .mmax2TftMarket8_262: return true
         #endif
-        case .tftStock, .mz3TftEgg, .mzMixPowerPanel, .tftEva01, .tftEva02, .tftChiren,
+        case .tftStock, .mz3TftEgg, .mzMixPowerPanel, .mzMixPowerPanelV17, .tftEva01, .tftEva02, .tftChiren,
              .mmax2TftReference, .mmax2TftCardToggle, .mmax2TftCardToggle262, .customTFT: return true
         default: return false
         }
@@ -2415,6 +2417,8 @@ enum WriteKind: String, Codable, CaseIterable {
         case .lightingFirmwareV13: return "灯效固件 v13"
         case .lightingFirmwareV14: return "DIS 菜单配套固件 v14 TFT R4"
         case .mzMixPowerPanel: return "TFT 实用版 v19.4"
+        case .mzMixPowerPanelV17: return FirmwareCatalog.mzMixPowerPanelV17.label
+        case .lightingMagicV5: return FirmwareCatalog.lightingMagicV5.label
         case .tftEva01: return FirmwareCatalog.mzMixTftEva01.label
         case .tftEva02: return FirmwareCatalog.mzMixTftEva02.label
         case .tftChiren: return FirmwareCatalog.mzMixTftChiren.label
@@ -2525,6 +2529,24 @@ enum WriteKind: String, Codable, CaseIterable {
             let asset = FirmwareCatalog.mzMixPowerPanel
             return Description(title: asset.label,
                                message: "\(asset.fileName)\n\n请确认车辆为 MZMIX2024（0WDA），TFT 型号为 Z019CYX25E8C8297，原厂固件为 v341。TFT 实用版 v19.4 需配套 DIS v14 TFT R4，车辆设置菜单才能正常通信。实车兼容性待验证。")
+        case .mzMixPowerPanelV17:
+            let asset = FirmwareCatalog.mzMixPowerPanelV17
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\n\(asset.size) 字节\n\n"
+                    + "左侧状态卡：电压、电流、功率、速度条、续航。写 TFT 板（0x23）。\n"
+                    + "配套 DIS 用「魔改 v5 · 灯效 v14 解锁 25」，两者成对刷。\n"
+                    + "刷回原厂或 v19.4 时，DIS 也要换回对应基底，否则菜单不通信。"
+            )
+        case .lightingMagicV5:
+            let asset = FirmwareCatalog.lightingMagicV5
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n"
+                    + "v14 灯效底座 + 25km/h 显示解锁持久化，写 DIS 板（0x01）。\n"
+                    + "配套 TFT v341 功率面板 v17，这是可长期使用的回滚组合。\n"
+                    + "同板型刷入后原厂/官方 v14 可随时刷回。"
+            )
         case .disRescue:
             let asset = FirmwareCatalog.rescue(for: profile) ?? FirmwareCatalog.f2zRescue
             return Description(
@@ -2600,6 +2622,8 @@ enum WriteKind: String, Codable, CaseIterable {
         case .tftEva02: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftEva02 : nil
         case .tftChiren: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftChiren : nil
         case .mzMixPowerPanel: return profile == .mzmix2024 ? FirmwareCatalog.mzMixPowerPanel : nil
+        case .mzMixPowerPanelV17: return profile == .mzmix2024 ? FirmwareCatalog.mzMixPowerPanelV17 : nil
+        case .lightingMagicV5: return profile == .mzmix2024 ? FirmwareCatalog.lightingMagicV5 : nil
         case .customDIS, .customTFT: return nil
         }
     }

@@ -44,7 +44,7 @@ struct AppVersion: Comparable {
 }
 
 struct ReleaseUpdate: Decodable {
-    private static let repository = "huajiaoshu520/NinebotDebug-iOS"
+    private static let repository = "wyhtc/NinebotDebug-iOS"
 
     struct Asset: Decodable {
         let name: String

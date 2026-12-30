@@ -271,6 +271,23 @@ enum FirmwareCatalog {
         size: 392_968, label: "DIS 菜单配套固件 v14 TFT R4（DIS v601）", thirdParty: false
     )
 
+    /// 魔改 v5：v14 灯效底座上做 25km/h 解锁持久化，配套 TFT v17 功率面板。
+    static let lightingMagicV5 = FirmwareAsset(
+        fileName: "DIS_v601_v4_Lighting_BLE_v14_unlock25_v5_blueEncrypt.bin",
+        sha256: "6282736f715bd5a2028e4f1e9a11b3ee30831a8a4e4483b4991d70c1ef0b51da",
+        storage: .plainDIS(sha256: "1f981ea69d4e37cbb04d43bed87e67357bd9b9c12418c168a57f7da095efe0af"),
+        size: 392_968, label: "魔改 v5 · 灯效 v14 解锁 25（配 TFT v17）", thirdParty: false
+    )
+
+    /// TFT 功率面板 v17：左侧状态卡（电压/电流/功率/速度条），配套魔改 v5。
+    static let mzMixPowerPanelV17 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
+        sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
+        storage: .encryptedTFT,
+        size: 1_796_400, label: "TFT v341 功率面板 v17（配魔改 v5）", thirdParty: false,
+        tftVersion: "341"
+    )
+
     static let mzMixPowerPanel = FirmwareAsset(
         fileName: "TFT_Z019CYX25E8C8297_v341_practical_v19_4_blueEncrypt.bin",
         sha256: "3fe2124b494fe8e9a001c9b6fc512995f04c1e97057f73c4704e0db46cd1bed0",
@@ -892,7 +909,8 @@ enum FirmwareCatalog {
         ].compactMap { $0 }
         switch profile {
         case .mzmix2024:
-            assets += [lightingFirmwareV14, lightingFirmwareV13, lightingFirmwareV12, lightingFirmware, mzMixPowerPanel]
+            assets += [lightingFirmwareV14, lightingFirmwareV13, lightingFirmwareV12, lightingFirmware,
+                        mzMixPowerPanel, mzMixPowerPanelV17, lightingMagicV5]
             assets += mzMixThemes
         case .mz3_30:
             assets += [mz3SpeedToggle, mz3TftEgg]

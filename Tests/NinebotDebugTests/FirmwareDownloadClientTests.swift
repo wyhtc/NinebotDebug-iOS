@@ -29,7 +29,7 @@ private final class FirmwareResponse: URLProtocol {
             XCTAssertNil(request.value(forHTTPHeaderField: "Cache-Control"))
             let cdn = url.host == "cdn.jsdelivr.net"
             let revision = String(repeating: "a", count: 40)
-            let repo = "huajiaoshu520/NinebotDebug-iOS"
+            let repo = "wyhtc/NinebotDebug-iOS"
             if !cdn { XCTAssertEqual(url.host, "raw.githubusercontent.com") }
             let base = cdn ? "/gh/\(repo)@\(revision)" : "/\(repo)/\(revision)"
             XCTAssertEqual(url.path, "\(base)/Resources/Firmware/\(url.lastPathComponent)")
