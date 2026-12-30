@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generation": 15611,
+  "generation": 15612,
   "entries": [
     {
       "version": "601",
@@ -872,6 +872,31 @@
       "thirdParty": false,
       "revision": "e3cd7fc146bce2d2cb1d1029e96bee7d224ba853",
       "history": false
+    },
+    {
+      "profile": "MZMIX2024",
+      "kind": "lightingMagicV5",
+      "version": "601",
+      "label": "魔改 v5 · 灯效 v14 解锁 25（配 TFT v17）",
+      "thirdParty": false,
+      "history": false,
+      "revision": "bb2a06b9a72b8206fe52ab2a65dd789632ab24a1",
+      "file": "DIS_v601_v4_Lighting_BLE_v14_unlock25_v5_blueEncrypt.bin",
+      "size": 392968,
+      "sha256": "6282736f715bd5a2028e4f1e9a11b3ee30831a8a4e4483b4991d70c1ef0b51da",
+      "plainSHA256": "1f981ea69d4e37cbb04d43bed87e67357bd9b9c12418c168a57f7da095efe0af"
+    },
+    {
+      "profile": "MZMIX2024",
+      "kind": "mzMixPowerPanelV17",
+      "version": "341",
+      "label": "TFT v341 功率面板 v17（配魔改 v5）",
+      "thirdParty": false,
+      "history": false,
+      "revision": "bb2a06b9a72b8206fe52ab2a65dd789632ab24a1",
+      "file": "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
+      "size": 1796400,
+      "sha256": "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310"
     }
   ]
 }
