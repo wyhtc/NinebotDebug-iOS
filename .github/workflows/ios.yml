@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: "Build 号（留空用 1581）"
+        description: "Build 号（留空用 1583）"
         required: false
   push:
     branches: [upstream-158]
@@ -16,7 +16,7 @@ permissions:
 
 env:
   MARKETING_VERSION: "2.9.1"
-  DEFAULT_BUILD: "1582"
+  DEFAULT_BUILD: "1583"
 
 jobs:
   build:
@@ -101,6 +101,7 @@ jobs:
 
           - 固件目录按上游改成按需下载，App 不再随包固件
           - 保留自有固件：魔改 v5（DIS v14 解锁 25）、TFT v341 功率面板 v17
+          - 新增 5 个第三方 MzMix 半彩屏 TFT 包：白色 Ninebot 字形 v5、power_menu v18.1、明日香、银灰主题、半彩屏菜单
           - 固件源与更新检查指向本仓库
 
           未签名 IPA，需自行签名。刷写前确认车型与板型。

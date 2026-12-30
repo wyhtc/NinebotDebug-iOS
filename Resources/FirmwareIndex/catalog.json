@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generation": 15612,
+  "generation": 15613,
   "entries": [
     {
       "version": "601",
@@ -897,6 +897,66 @@
       "file": "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
       "size": 1796400,
       "sha256": "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310"
+    },
+    {
+      "profile": "MZMIX2024",
+      "kind": "mzMixTftRglyphV5",
+      "version": "341",
+      "label": "TFT 白色 Ninebot 字形 v5 累积版（第三方，实测可刷）",
+      "thirdParty": true,
+      "history": false,
+      "revision": "543d337cceccc9ead28ba77e068839c481f8a403",
+      "file": "TFT_Z019CYX25E8C8297_v341_NINEBOT_R_GLYPH_v5.bin",
+      "size": 1791280,
+      "sha256": "9e15e68df44427bcbac4809db9339f43d227efeb62c49dc7d4f3e42fbc941971"
+    },
+    {
+      "profile": "MZMIX2024",
+      "kind": "mzMixTftPowerMenu18",
+      "version": "341",
+      "label": "TFT 二级菜单 power_menu v18.1（第三方 xyll 包）",
+      "thirdParty": true,
+      "history": false,
+      "revision": "543d337cceccc9ead28ba77e068839c481f8a403",
+      "file": "TFT_Z019CYX25E8C8297_v341_power_menu_v18_1_xyll.bin",
+      "size": 1804592,
+      "sha256": "dc51869e4226203d70a3208813df5056e4be0446ae10613c0de90496fffd5802"
+    },
+    {
+      "profile": "MZMIX2024",
+      "kind": "mzMixTftAsuka",
+      "version": "341",
+      "label": "TFT 明日香主题 · 简洁版（第三方用户上传）",
+      "thirdParty": true,
+      "history": false,
+      "revision": "543d337cceccc9ead28ba77e068839c481f8a403",
+      "file": "TFT_MZMIX24_v341_asuka_blueEncrypt.bin",
+      "size": 1791280,
+      "sha256": "91d9f4cef46c3246a33abc928fa216ea31aea10d87e12c52f2622406a78e14f2"
+    },
+    {
+      "profile": "MZMIX2024",
+      "kind": "mzMixTftSilver",
+      "version": "341",
+      "label": "TFT 银灰主题（第三方用户上传）",
+      "thirdParty": true,
+      "history": false,
+      "revision": "543d337cceccc9ead28ba77e068839c481f8a403",
+      "file": "TFT_MZMIX24_v341_silver_blueEncrypt.bin",
+      "size": 1791280,
+      "sha256": "642f1beeb7fa39167a7c68aff5cc60a694a035d7cda95498f1da46306c9f0adc"
+    },
+    {
+      "profile": "MZMIX2024",
+      "kind": "mzMixTftHalfMenu",
+      "version": "341",
+      "label": "TFT 半彩屏菜单包（第三方，标称电摩慎刷）",
+      "thirdParty": true,
+      "history": false,
+      "revision": "543d337cceccc9ead28ba77e068839c481f8a403",
+      "file": "TFT_MZMIX24_v341_half_menu_emoto.bin",
+      "size": 1804592,
+      "sha256": "458e0219dda675882e5c284d1653c20a7a49e0b0cc2cf3d6ede12e15433097b5"
     }
   ]
 }
