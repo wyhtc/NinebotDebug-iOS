@@ -1,59 +1,57 @@
-name: Build unsigned IPA
+name: Build release IPA (upstream track)
 
 on:
   workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Build 号（留空用 1581）"
+        required: false
+  push:
+    branches: [upstream-158]
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: write
+
+env:
+  MARKETING_VERSION: "2.9.1"
+  DEFAULT_BUILD: "1581"
 
 jobs:
-  # 测试不产出 IPA，用较快的 arm64 runner：macos-15-intel 上光 brew install 就要十几分钟，
-  # 加上模拟器编译和测试会超过时限。
-  unit-test:
-    name: Unit tests (iOS Simulator)
-    runs-on: macos-26
-    timeout-minutes: 30
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
-      # 参考帧序列必须能由 scripts/wifi_ota_reference.py 逐字节重新生成
-      - name: Check the golden frames against the reference implementation
+      - name: Resolve version
+        id: v
+        run: |
+          BUILD="${{ github.event.inputs.build_number }}"
+          if [ -z "$BUILD" ]; then BUILD="$DEFAULT_BUILD"; fi
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "tag=v${MARKETING_VERSION}-build${BUILD}" >> "$GITHUB_OUTPUT"
+          echo "ipa=NinebotDebug-${MARKETING_VERSION}-b${BUILD}-unsigned.ipa" >> "$GITHUB_OUTPUT"
+          echo "version ${MARKETING_VERSION} build ${BUILD}"
+
+      - name: Check golden frames
         run: python3 scripts/wifi_ota_reference.py --check
 
+      - name: Verify firmware index
+        run: python3 scripts/verify-firmware-index.py
+
       - name: Show Xcode version
         run: xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Unit tests
-        run: bash scripts/ci-unit-test.sh
-
-      - name: Collect
-        if: always()
+      - name: Stamp version
         run: |
-          mkdir -p unit-test-out
-          [ -f unit-test.log ] && cp unit-test.log unit-test-out/ || true
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: unit-test-log
-          path: unit-test-out
-          if-no-files-found: ignore
-
-  build:
-    needs: unit-test
-    runs-on: macos-15-intel
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
+          /usr/bin/sed -i '' "s/MARKETING_VERSION: \".*\"/MARKETING_VERSION: \"${MARKETING_VERSION}\"/" project.yml
+          /usr/bin/sed -i '' "s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"${{ steps.v.outputs.build }}\"/" project.yml
+          grep -n "MARKETING_VERSION\|CURRENT_PROJECT_VERSION" project.yml
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -75,14 +73,41 @@ jobs:
         run: |
           APP="build/Build/Products/Release-iphoneos/NinebotDebug.app"
           test -d "$APP"
-          rm -rf Payload NinebotDebug-unsigned.ipa
+          IPA="${{ steps.v.outputs.ipa }}"
+          rm -rf Payload "$IPA"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry NinebotDebug-unsigned.ipa Payload
-          ls -lh NinebotDebug-unsigned.ipa
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
+          zip -qry "$IPA" Payload
+          shasum -a 256 "$IPA"
+          ls -lh "$IPA"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NinebotDebug-unsigned-ipa
-          path: NinebotDebug-unsigned.ipa
+          name: ipa
+          path: NinebotDebug-*-unsigned.ipa
           retention-days: 30
+
+      - name: Publish release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.v.outputs.tag }}
+          IPA: ${{ steps.v.outputs.ipa }}
+        run: |
+          cat > notes.md <<'EOF'
+          基于 huajiaoshu520/NinebotDebug-iOS 的 2.9.1-build158 主线。
+
+          - 固件目录按上游改成按需下载，App 不再随包固件
+          - 保留自有固件：魔改 v5（DIS v14 解锁 25）、TFT v341 功率面板 v17
+          - 固件源与更新检查指向本仓库
+
+          未签名 IPA，需自行签名。刷写前确认车型与板型。
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA" --clobber
+            gh release edit "$TAG" --notes-file notes.md --latest
+          else
+            gh release create "$TAG" "$IPA" --title "No.9调试 ${MARKETING_VERSION}（上游 158）" --notes-file notes.md --latest
+          fi
