@@ -16,7 +16,7 @@ permissions:
 
 env:
   MARKETING_VERSION: "2.9.1"
-  DEFAULT_BUILD: "1581"
+  DEFAULT_BUILD: "1582"
 
 jobs:
   build:
@@ -90,7 +90,7 @@ jobs:
           retention-days: 30
 
       - name: Publish release
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.build_number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.v.outputs.tag }}
