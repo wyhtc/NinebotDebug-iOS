@@ -36,7 +36,9 @@ PROFILES = STOCK_TFT | {"Cz90", "MMAX110 Mk2", "MZ MIX 25", "F2z 110 Max", "NZMI
 MARKET = {"mmax2TftMarket8_257": "2.5.17", "mmax2TftMarket8_262": "2.6.2"}
 TFT = {
     "tftStock": STOCK_TFT, "mz3TftEgg": {"MZ3 30"},
-    **dict.fromkeys(("mzMixPowerPanel", "mzMixPowerPanelV17", "tftEva01", "tftEva02", "tftChiren"),
+    **dict.fromkeys(("mzMixPowerPanel", "mzMixPowerPanelV17", "tftEva01", "tftEva02", "tftChiren",
+                     "mzMixTftRglyphV5", "mzMixTftPowerMenu18", "mzMixTftAsuka",
+                     "mzMixTftSilver", "mzMixTftHalfMenu"),
                     {"MZMIX2024"}),
     **dict.fromkeys(("mmax2TftReference", "mmax2TftCardToggle", "mmax2TftCardToggle262", *MARKET), {MMAX}),
 }

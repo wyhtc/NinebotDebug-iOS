@@ -320,6 +320,51 @@ enum FirmwareCatalog {
         tftVersion: "341"
     )
 
+    /// 2026-12 从公开仓库收集的 MzMix 半彩屏 TFT 包，全部为第三方发布，
+    /// 源码来源见各条 label 与正文说明。
+    static let mzMixTftRglyphV5 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_NINEBOT_R_GLYPH_v5.bin",
+        sha256: "9e15e68df44427bcbac4809db9339f43d227efeb62c49dc7d4f3e42fbc941971",
+        storage: .encryptedTFT,
+        size: 1_791_280, label: "TFT 白色 Ninebot 字形 v5 累积版（第三方，实测可刷）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixTftPowerMenu18 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_power_menu_v18_1_xyll.bin",
+        sha256: "dc51869e4226203d70a3208813df5056e4be0446ae10613c0de90496fffd5802",
+        storage: .encryptedTFT,
+        size: 1_804_592, label: "TFT 二级菜单 power_menu v18.1（第三方 xyll 包）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixTftAsuka = FirmwareAsset(
+        fileName: "TFT_MZMIX24_v341_asuka_blueEncrypt.bin",
+        sha256: "91d9f4cef46c3246a33abc928fa216ea31aea10d87e12c52f2622406a78e14f2",
+        storage: .encryptedTFT,
+        size: 1_791_280, label: "TFT 明日香主题 · 简洁版（第三方用户上传）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixTftSilver = FirmwareAsset(
+        fileName: "TFT_MZMIX24_v341_silver_blueEncrypt.bin",
+        sha256: "642f1beeb7fa39167a7c68aff5cc60a694a035d7cda95498f1da46306c9f0adc",
+        storage: .encryptedTFT,
+        size: 1_791_280, label: "TFT 银灰主题（第三方用户上传）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixTftHalfMenu = FirmwareAsset(
+        fileName: "TFT_MZMIX24_v341_half_menu_emoto.bin",
+        sha256: "458e0219dda675882e5c284d1653c20a7a49e0b0cc2cf3d6ede12e15433097b5",
+        storage: .encryptedTFT,
+        size: 1_804_592, label: "TFT 半彩屏菜单包（第三方，标称电摩慎刷）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixCollectedTfts = [mzMixTftRglyphV5, mzMixTftPowerMenu18, mzMixTftAsuka,
+                                     mzMixTftSilver, mzMixTftHalfMenu]
+
     static let mzMixThemes = [mzMixTftEva01, mzMixTftEva02, mzMixTftChiren]
     static let mzMixThemeWarning = "第三方主题仅适用于 MZMIX2024（0WDA）的 TFT v341。请先核对屏幕型号和固件版本。未经过实车验证，写错可能导致仪表无法启动。"
 
@@ -926,6 +971,7 @@ enum FirmwareCatalog {
             assets += [lightingFirmwareV14, lightingFirmwareV13, lightingFirmwareV12, lightingFirmware,
                         mzMixPowerPanel, mzMixPowerPanelV17, lightingMagicV5]
             assets += mzMixThemes
+            assets += mzMixCollectedTfts
         case .mz3_30:
             assets += [mz3SpeedToggle, mz3TftEgg]
         case .mmax2:

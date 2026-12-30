@@ -1344,7 +1344,8 @@ final class AppModel: ObservableObject {
         case .disRescue:
             return "适用车型前缀待核实，暂不可写入。"
         case .lightingFirmware, .lightingFirmwareV12, .lightingFirmwareV13, .lightingFirmwareV14,
-             .mzMixPowerPanel, .tftEva01, .tftEva02, .tftChiren:
+             .mzMixPowerPanel, .tftEva01, .tftEva02, .tftChiren,
+             .mzMixTftRglyphV5, .mzMixTftPowerMenu18, .mzMixTftAsuka, .mzMixTftSilver, .mzMixTftHalfMenu:
             return canUseMzMixControls ? nil : "该专用包仅限 MZMIX2024（0WDA）。"
         case .mz3SpeedToggleFirmware, .mz3TftEgg:
             return canUseMz3Display ? nil : "该专用包仅限 MZ3 30（4LDA / 4LDB）。"
@@ -2380,6 +2381,11 @@ enum WriteKind: String, Codable, CaseIterable {
     case tftEva01
     case tftEva02
     case tftChiren
+    case mzMixTftRglyphV5
+    case mzMixTftPowerMenu18
+    case mzMixTftAsuka
+    case mzMixTftSilver
+    case mzMixTftHalfMenu
     case mz3SpeedToggleFirmware
     case mz3TftEgg
     case mmax2TftReference
@@ -2399,6 +2405,7 @@ enum WriteKind: String, Codable, CaseIterable {
         case .mmax2TftMarket8_257, .mmax2TftMarket8_262: return true
         #endif
         case .tftStock, .mz3TftEgg, .mzMixPowerPanel, .mzMixPowerPanelV17, .tftEva01, .tftEva02, .tftChiren,
+             .mzMixTftRglyphV5, .mzMixTftPowerMenu18, .mzMixTftAsuka, .mzMixTftSilver, .mzMixTftHalfMenu,
              .mmax2TftReference, .mmax2TftCardToggle, .mmax2TftCardToggle262, .customTFT: return true
         default: return false
         }
@@ -2422,6 +2429,11 @@ enum WriteKind: String, Codable, CaseIterable {
         case .tftEva01: return FirmwareCatalog.mzMixTftEva01.label
         case .tftEva02: return FirmwareCatalog.mzMixTftEva02.label
         case .tftChiren: return FirmwareCatalog.mzMixTftChiren.label
+        case .mzMixTftRglyphV5: return FirmwareCatalog.mzMixTftRglyphV5.label
+        case .mzMixTftPowerMenu18: return FirmwareCatalog.mzMixTftPowerMenu18.label
+        case .mzMixTftAsuka: return FirmwareCatalog.mzMixTftAsuka.label
+        case .mzMixTftSilver: return FirmwareCatalog.mzMixTftSilver.label
+        case .mzMixTftHalfMenu: return FirmwareCatalog.mzMixTftHalfMenu.label
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示 DIS"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .mmax2TftReference: return FirmwareCatalog.mmax2TftReference.label
@@ -2519,7 +2531,8 @@ enum WriteKind: String, Codable, CaseIterable {
             let asset = FirmwareCatalog.lightingFirmwareV14
             return Description(title: asset.label,
                                message: "\(asset.fileName)\n\n仅适用于 MZMIX2024（0WDA）的 DIS v601。DIS v14 TFT R4 需配套 TFT v341 实用版 v19.4，车辆设置菜单才能正常通信。iOS 实车刷写待验证。")
-        case .tftEva01, .tftEva02, .tftChiren:
+        case .tftEva01, .tftEva02, .tftChiren,
+             .mzMixTftRglyphV5, .mzMixTftPowerMenu18, .mzMixTftAsuka, .mzMixTftSilver, .mzMixTftHalfMenu:
             guard let asset = bundledAsset(for: profile) else {
                 return Description(title: logTitle, message: "请先选择 MZMIX2024 方案。")
             }
@@ -2621,6 +2634,11 @@ enum WriteKind: String, Codable, CaseIterable {
         case .tftEva01: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftEva01 : nil
         case .tftEva02: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftEva02 : nil
         case .tftChiren: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftChiren : nil
+        case .mzMixTftRglyphV5: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftRglyphV5 : nil
+        case .mzMixTftPowerMenu18: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftPowerMenu18 : nil
+        case .mzMixTftAsuka: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftAsuka : nil
+        case .mzMixTftSilver: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftSilver : nil
+        case .mzMixTftHalfMenu: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftHalfMenu : nil
         case .mzMixPowerPanel: return profile == .mzmix2024 ? FirmwareCatalog.mzMixPowerPanel : nil
         case .mzMixPowerPanelV17: return profile == .mzmix2024 ? FirmwareCatalog.mzMixPowerPanelV17 : nil
         case .lightingMagicV5: return profile == .mzmix2024 ? FirmwareCatalog.lightingMagicV5 : nil
