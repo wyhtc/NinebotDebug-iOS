@@ -70,6 +70,29 @@ struct SettingsTabView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        WorkshopView(model: model)
+                            .disabled(!model.isOperationIdle)
+                    } label: {
+                        Label {
+                            HStack {
+                                Text("主题工坊")
+                                Spacer()
+                                Text("网页内核")
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            IconTile(symbol: "paintpalette.fill", tint: .purple)
+                        }
+                    }
+                    .disabled(!model.isOperationIdle)
+                } header: {
+                    Text("实验")
+                } footer: {
+                    Text("MzMix 2024 半彩屏 v341 的主题与壁纸工坊：界面与生成算法沿用 ninebot-web，固件写入走后原生蓝牙通道。")
+                }
+
+                Section {
                     Toggle(isOn: Binding(
                         get: { model.batteryProtection == .enabled },
                         set: { model.requestBatteryProtection($0) }
