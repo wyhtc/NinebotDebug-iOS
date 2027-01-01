@@ -283,6 +283,23 @@ enum FirmwareCatalog {
         tftVersion: "341"
     )
 
+    /// 自有魔改 v5：v14 灯效底座上做 25km/h 解锁持久化，配套 TFT v17 功率面板。
+    static let lightingMagicV5 = FirmwareAsset(
+        fileName: "DIS_v601_v4_Lighting_BLE_v14_unlock25_v5_blueEncrypt.bin",
+        sha256: "6282736f715bd5a2028e4f1e9a11b3ee30831a8a4e4483b4991d70c1ef0b51da",
+        storage: .plainDIS(sha256: "1f981ea69d4e37cbb04d43bed87e67357bd9b9c12418c168a57f7da095efe0af"),
+        size: 392_968, label: "魔改 v5 · 灯效 v14 解锁 25（配 TFT v17）", thirdParty: false
+    )
+
+    /// 自有 TFT v17：左侧状态卡（电压/电流/功率/速度条），配套魔改 v5。
+    static let mzMixPowerPanelV17 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_power_panel_v17_blueEncrypt.bin",
+        sha256: "5d0d1864988425474c3e712601915f7e7b07e0c43cdfce8267c58a31862a8310",
+        storage: .encryptedTFT,
+        size: 1_796_400, label: "TFT v341 功率面板 v17（配魔改 v5）", thirdParty: false,
+        tftVersion: "341"
+    )
+
     // A previous revision is no longer listed in the live catalog. Keep its
     // board and model restrictions when a rider reimports a saved BIN.
     static func isGearBridgeTFT(sha256: String) -> Bool {
@@ -327,6 +344,50 @@ enum FirmwareCatalog {
     )
 
     static let mzMixThemes = [mzMixTftEva01, mzMixTftEva02, mzMixTftChiren]
+
+    /// 2026-12 从公开仓库收集的 MzMix 半彩屏 TFT 包，全部为第三方发布。
+    static let mzMixTftRglyphV5 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_NINEBOT_R_GLYPH_v5.bin",
+        sha256: "9e15e68df44427bcbac4809db9339f43d227efeb62c49dc7d4f3e42fbc941971",
+        storage: .encryptedTFT,
+        size: 1_791_280, label: "TFT 白色 Ninebot 字形 v5 累积版（第三方，实测可刷）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixTftPowerMenu18 = FirmwareAsset(
+        fileName: "TFT_Z019CYX25E8C8297_v341_power_menu_v18_1_xyll.bin",
+        sha256: "dc51869e4226203d70a3208813df5056e4be0446ae10613c0de90496fffd5802",
+        storage: .encryptedTFT,
+        size: 1_804_592, label: "TFT 二级菜单 power_menu v18.1（第三方 xyll 包）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixTftAsuka = FirmwareAsset(
+        fileName: "TFT_MZMIX24_v341_asuka_blueEncrypt.bin",
+        sha256: "91d9f4cef46c3246a33abc928fa216ea31aea10d87e12c52f2622406a78e14f2",
+        storage: .encryptedTFT,
+        size: 1_791_280, label: "TFT 明日香主题 · 简洁版（第三方用户上传）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixTftSilver = FirmwareAsset(
+        fileName: "TFT_MZMIX24_v341_silver_blueEncrypt.bin",
+        sha256: "642f1beeb7fa39167a7c68aff5cc60a694a035d7cda95498f1da46306c9f0adc",
+        storage: .encryptedTFT,
+        size: 1_791_280, label: "TFT 银灰主题（第三方用户上传）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixTftHalfMenu = FirmwareAsset(
+        fileName: "TFT_MZMIX24_v341_half_menu_emoto.bin",
+        sha256: "458e0219dda675882e5c284d1653c20a7a49e0b0cc2cf3d6ede12e15433097b5",
+        storage: .encryptedTFT,
+        size: 1_804_592, label: "TFT 半彩屏菜单包（第三方，标称电摩慎刷）", thirdParty: true,
+        tftVersion: "341"
+    )
+
+    static let mzMixCollectedTfts = [mzMixTftRglyphV5, mzMixTftPowerMenu18, mzMixTftAsuka,
+                                     mzMixTftSilver, mzMixTftHalfMenu]
     static let mzMixThemeWarning = "第三方主题仅适用于 MZMIX2024（0WDA）的 TFT v341。请先核对屏幕型号和固件版本。未经过实车验证，写错可能导致仪表无法启动。"
 
     // MARK: 其它车型
@@ -916,7 +977,9 @@ enum FirmwareCatalog {
         switch profile {
         case .mzmix2024:
             assets += [lightingFirmwareV14, lightingFirmwareV13, lightingFirmwareV12, lightingFirmware, mzMixPowerPanel]
+            assets += [mzMixPowerPanelV17, lightingMagicV5]
             assets += mzMixThemes
+            assets += mzMixCollectedTfts
         case .mz3_30:
             assets += [mz3SpeedToggle, mz3TftEgg]
         case .mmax2:
@@ -1171,12 +1234,14 @@ enum FirmwareCatalog {
 
     private static let knownTFTAssets = [
         tftStock, f2zTft, mz3StockTft.labeled("TFT 原厂 v607（v2.5.15，共用载荷）"),
-        mz3TftEgg, mzMixPowerPanel, mmax2TftStock, mmax2TftCardToggle262, mmax2TftReference, mmax2TftCardToggle,
-    ] + mzMixThemes + market8Assets
+        mz3TftEgg, mzMixPowerPanel, mzMixPowerPanelV17, mmax2TftStock, mmax2TftCardToggle262, mmax2TftReference,
+        mmax2TftCardToggle,
+    ] + mzMixThemes + mzMixCollectedTfts + market8Assets
 
     private static let knownDISAssets = [
         mzmix25Stock.labeled("DIS 原厂 v3.1.5（MZ MIX 25 与 MZMAX2025 共用载荷）"),
-        lightingFirmware, lightingFirmwareV12, lightingFirmwareV13, lightingFirmwareV14, mz3SpeedToggle, nzmixPurpleStrobe,
+        lightingFirmware, lightingFirmwareV12, lightingFirmwareV13, lightingFirmwareV14, lightingMagicV5,
+        mz3SpeedToggle, nzmixPurpleStrobe,
     ] + FirmwareProfile.allCases.flatMap { profile in
         [stock(for: profile), speed(for: profile), voltage(for: profile, stock: true),
          voltage(for: profile, stock: false), rescue(for: profile)].compactMap { $0 }

@@ -1,0 +1,117 @@
+name: Build release IPA (fork track)
+
+# 自有发版通道：跟上游 iOS 主线同步后的正式包，带主题工坊与自有魔改固件。
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Build 号（留空用 1590）"
+        required: false
+  push:
+    branches: [upstream-159]
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: write
+
+env:
+  MARKETING_VERSION: "2.9.3"
+  DEFAULT_BUILD: "1590"
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: v
+        run: |
+          BUILD="${{ github.event.inputs.build_number }}"
+          if [ -z "$BUILD" ]; then BUILD="$DEFAULT_BUILD"; fi
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "tag=v${MARKETING_VERSION}-build${BUILD}" >> "$GITHUB_OUTPUT"
+          echo "ipa=NinebotDebug-${MARKETING_VERSION}-b${BUILD}-unsigned.ipa" >> "$GITHUB_OUTPUT"
+          echo "version ${MARKETING_VERSION} build ${BUILD}"
+
+      - name: Check golden frames
+        run: python3 scripts/wifi_ota_reference.py --check
+
+      - name: Verify firmware index
+        run: python3 scripts/verify-firmware-index.py
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Stamp version
+        run: |
+          /usr/bin/sed -i '' "s/MARKETING_VERSION: \".*\"/MARKETING_VERSION: \"${MARKETING_VERSION}\"/" project.yml
+          /usr/bin/sed -i '' "s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"${{ steps.v.outputs.build }}\"/" project.yml
+          grep -n "MARKETING_VERSION\|CURRENT_PROJECT_VERSION" project.yml
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (no code signing)
+        run: |
+          xcodebuild \
+            -project NinebotDebug.xcodeproj \
+            -scheme NinebotDebug \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Payload
+        run: |
+          APP="build/Build/Products/Release-iphoneos/NinebotDebug.app"
+          test -d "$APP"
+          IPA="${{ steps.v.outputs.ipa }}"
+          rm -rf Payload "$IPA"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
+          zip -qry "$IPA" Payload
+          shasum -a 256 "$IPA"
+          ls -lh "$IPA"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: NinebotDebug-*-unsigned.ipa
+          retention-days: 30
+
+      - name: Publish release
+        if: github.event_name == 'push' || inputs.build_number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.v.outputs.tag }}
+          IPA: ${{ steps.v.outputs.ipa }}
+        run: |
+          cat > notes.md <<'EOF'
+          基于 huajiaoshu520/NinebotDebug-iOS 主线的 2.9.3 同步版（跟上上游 G15614 固件目录与 TFT 设置页）。
+
+          - 功能与界面跟随上游：新增 TFT 设置页、TFT 服务协议、DIS 分包写入、MMAX2 商城主题入口
+          - 主题工坊进入正式版：设置 → 实验 → 主题工坊（网页内核 + 原生蓝牙桥）
+          - 保留自有固件：魔改 v5（DIS v14 解锁 25）、TFT v341 功率面板 v17
+          - 保留 5 个第三方 MzMix 半彩屏 TFT 包：白色 Ninebot 字形 v5、power_menu v18.1、明日香、银灰主题、半彩屏菜单
+          - 固件目录按需下载，App 不随包固件
+          - 固件源与更新检查指向本仓库
+
+          未签名 IPA，需自行签名。刷写前确认车型与板型。
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA" --clobber
+            gh release edit "$TAG" --notes-file notes.md --latest
+          else
+            gh release create "$TAG" "$IPA" --title "No.9调试 ${MARKETING_VERSION} · 上游同步" --notes-file notes.md --latest
+          fi

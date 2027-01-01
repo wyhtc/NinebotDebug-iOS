@@ -1354,7 +1354,8 @@ final class AppModel: ObservableObject {
         case .disRescue:
             return "适用车型前缀待核实，暂不可写入。"
         case .lightingFirmware, .lightingFirmwareV12, .lightingFirmwareV13, .lightingFirmwareV14,
-             .mzMixPowerPanel, .tftEva01, .tftEva02, .tftChiren:
+             .lightingMagicV5, .mzMixPowerPanel, .mzMixPowerPanelV17, .tftEva01, .tftEva02, .tftChiren,
+             .mzMixTftRglyphV5, .mzMixTftPowerMenu18, .mzMixTftAsuka, .mzMixTftSilver, .mzMixTftHalfMenu:
             return canUseMzMixControls ? nil : "该专用包仅限 MZMIX2024（0WDA）。"
         case .mz3SpeedToggleFirmware, .mz3TftEgg:
             return canUseMz3Display ? nil : "该专用包仅限 MZ3 30（4LDA / 4LDB）。"
@@ -2390,6 +2391,13 @@ enum WriteKind: String, Codable, CaseIterable {
     case lightingFirmwareV13
     case lightingFirmwareV14
     case mzMixPowerPanel
+    case mzMixPowerPanelV17
+    case lightingMagicV5
+    case mzMixTftRglyphV5
+    case mzMixTftPowerMenu18
+    case mzMixTftAsuka
+    case mzMixTftSilver
+    case mzMixTftHalfMenu
     case tftEva01
     case tftEva02
     case tftChiren
@@ -2412,6 +2420,8 @@ enum WriteKind: String, Codable, CaseIterable {
         case .mmax2TftMarket8_257, .mmax2TftMarket8_262: return true
         #endif
         case .tftStock, .mz3TftEgg, .mzMixPowerPanel, .tftEva01, .tftEva02, .tftChiren,
+             .mzMixPowerPanelV17, .mzMixTftRglyphV5, .mzMixTftPowerMenu18, .mzMixTftAsuka,
+             .mzMixTftSilver, .mzMixTftHalfMenu,
              .mmax2TftReference, .mmax2TftCardToggle, .mmax2TftCardToggle262, .customTFT: return true
         default: return false
         }
@@ -2430,6 +2440,13 @@ enum WriteKind: String, Codable, CaseIterable {
         case .lightingFirmwareV13: return "灯效固件 v13"
         case .lightingFirmwareV14: return "DIS 菜单配套固件 v14 TFT R5"
         case .mzMixPowerPanel: return "TFT 实用版 v20.2"
+        case .mzMixPowerPanelV17: return "TFT 功率面板 v17"
+        case .lightingMagicV5: return "魔改 v5 · 解锁 25"
+        case .mzMixTftRglyphV5: return FirmwareCatalog.mzMixTftRglyphV5.label
+        case .mzMixTftPowerMenu18: return FirmwareCatalog.mzMixTftPowerMenu18.label
+        case .mzMixTftAsuka: return FirmwareCatalog.mzMixTftAsuka.label
+        case .mzMixTftSilver: return FirmwareCatalog.mzMixTftSilver.label
+        case .mzMixTftHalfMenu: return FirmwareCatalog.mzMixTftHalfMenu.label
         case .tftEva01: return FirmwareCatalog.mzMixTftEva01.label
         case .tftEva02: return FirmwareCatalog.mzMixTftEva02.label
         case .tftChiren: return FirmwareCatalog.mzMixTftChiren.label
@@ -2530,6 +2547,22 @@ enum WriteKind: String, Codable, CaseIterable {
             let asset = FirmwareCatalog.lightingFirmwareV14
             return Description(title: asset.label,
                                message: "\(asset.fileName)\n\n仅适用于 MZMIX2024（0WDA）的 DIS v601。DIS v14 TFT R5 需配套 TFT v341 实用版 v20.2，才能用档位键切换 TFT 菜单选项。iOS 实车刷写待验证。")
+        case .mzMixPowerPanelV17, .mzMixTftRglyphV5, .mzMixTftPowerMenu18, .mzMixTftAsuka,
+             .mzMixTftSilver, .mzMixTftHalfMenu, .lightingMagicV5:
+            guard let asset = bundledAsset(for: profile) else {
+                return Description(title: logTitle, message: "请先选择 MZMIX2024 方案。")
+            }
+            let note: String
+            switch self {
+            case .mzMixPowerPanelV17:
+                note = "自有 TFT v17 功率面板：左侧状态卡显示电压、电流、功率与速度条。需配套魔改 v5，实车兼容性待验证。"
+            case .lightingMagicV5:
+                note = "自有魔改 v5：在灯效 v14 底座上做 25km/h 解锁持久化（写 flash，掉电不回升），灯效参数仍由 App 运行时下发。需配套 TFT v17。"
+            default:
+                note = FirmwareCatalog.mzMixThemeWarning
+            }
+            return Description(title: asset.label,
+                               message: "\(asset.fileName)\n\(asset.size) 字节\n\n\(note)")
         case .tftEva01, .tftEva02, .tftChiren:
             guard let asset = bundledAsset(for: profile) else {
                 return Description(title: logTitle, message: "请先选择 MZMIX2024 方案。")
@@ -2615,6 +2648,13 @@ enum WriteKind: String, Codable, CaseIterable {
         case .tftEva02: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftEva02 : nil
         case .tftChiren: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftChiren : nil
         case .mzMixPowerPanel: return profile == .mzmix2024 ? FirmwareCatalog.mzMixPowerPanel : nil
+        case .mzMixPowerPanelV17: return profile == .mzmix2024 ? FirmwareCatalog.mzMixPowerPanelV17 : nil
+        case .lightingMagicV5: return profile == .mzmix2024 ? FirmwareCatalog.lightingMagicV5 : nil
+        case .mzMixTftRglyphV5: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftRglyphV5 : nil
+        case .mzMixTftPowerMenu18: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftPowerMenu18 : nil
+        case .mzMixTftAsuka: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftAsuka : nil
+        case .mzMixTftSilver: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftSilver : nil
+        case .mzMixTftHalfMenu: return profile == .mzmix2024 ? FirmwareCatalog.mzMixTftHalfMenu : nil
         case .customDIS, .customTFT: return nil
         }
     }
