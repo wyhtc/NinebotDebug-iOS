@@ -86,7 +86,7 @@ struct FirmwareDownloadStore {
             for item in entries where item.isMarket && !hashes.contains(item.sha256) {
                 let known = Self.legacyMarketHashes[item.version, default: []] +
                     FirmwareCatalog.market8Assets.filter { $0.tftVersion == item.version }.map(\.sha256)
-                if let hash = known.first(where: hashes.contains), recorded.insert(hash).inserted {
+                if let hash = known.first(where: { hashes.contains($0) }), recorded.insert(hash).inserted {
                     receipts.append(FirmwareDownload(item, cachedHash: hash))
                 }
             }

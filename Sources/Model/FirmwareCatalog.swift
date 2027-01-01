@@ -765,7 +765,7 @@ enum FirmwareCatalog {
             thirdParty: true, tftVersion: "2.6.2"
         ),
     ]
-    static let priorMarket8Assets = [previousBuild154_262, previousBuild153_257, previousBuild153_262] + previousBuild152 + previousBuild151 + previousBuild150 + previousPageAssets + previousBuild148 + previousBuild147 + previousBuild146 + previousBuild145 + [
+    fileprivate static let previousBuild14x: [FirmwareAsset] = [
         FirmwareAsset(fileName: "MKT2_144_257.bin",
                       sha256: "a2013398b03dfe53fea980af3e5b6ef0627c9795f630907790056febde5921c2",
                       storage: .encryptedTFT, size: 4_091_920,
@@ -837,6 +837,16 @@ enum FirmwareCatalog {
                       label: "MMAX2 110P · TFT v2.5.17 · 八槽主题上传＋投屏小窗开关 · MKT1（M3 95C 参考旧版）",
                       thirdParty: true, tftVersion: "2.5.17")
     ]
+
+    fileprivate static let previousBuildOlder: [FirmwareAsset] =
+        [previousBuild154_262, previousBuild153_257, previousBuild153_262]
+        + previousBuild152 + previousBuild151 + previousBuild150
+
+    fileprivate static let previousBuildMid: [FirmwareAsset] =
+        previousPageAssets + previousBuild148 + previousBuild147
+        + previousBuild146 + previousBuild145
+
+    static let priorMarket8Assets = previousBuildOlder + previousBuildMid + previousBuild14x
     static let market8Assets = [mmax2TftMarket8_262, mmax2TftMarket8_257] + priorMarket8Assets
 
     static func market8Note(for asset: FirmwareAsset) -> String {
