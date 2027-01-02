@@ -6,15 +6,15 @@ struct SettingsTabView: View {
     let activeUpdate: ReleaseUpdateBanner?
 
     var body: some View {
-        CompatNavigationStack {
-            Form {
+        CompatNavigationHiddenStack {
+            UpForm {
                 if let banner = activeUpdate {
-                    Section { banner }
+                    UpSection { banner }
                 }
 
-                Section {
+                UpSection {
                     NavigationLink {
-                        LogView(model: model)
+                        UpPushedPage(title: "运行日志") { LogView(model: model) }
                     } label: {
                         Label {
                             HStack {
@@ -38,7 +38,7 @@ struct SettingsTabView: View {
                     Text("日志")
                 }
 
-                Section {
+                UpSection {
                     Picker("外观", selection: Binding(
                         get: { model.appearance },
                         set: { model.appearance = $0; model.persistAppearance() }
@@ -50,8 +50,10 @@ struct SettingsTabView: View {
                     .pickerStyle(.segmented)
 
                     NavigationLink {
-                        SavedKeysView(model: model)
-                            .disabled(!model.isOperationIdle)
+                        UpPushedPage(title: "已保存密钥") {
+                            SavedKeysView(model: model)
+                                .disabled(!model.isOperationIdle)
+                        }
                     } label: {
                         Label {
                             HStack {
@@ -69,10 +71,12 @@ struct SettingsTabView: View {
                     Text("外观与安全")
                 }
 
-                Section {
+                UpSection {
                     NavigationLink {
-                        WorkshopView(model: model)
-                            .disabled(!model.isOperationIdle)
+                        UpPushedPage(title: "主题工坊") {
+                            WorkshopView(model: model)
+                                .disabled(!model.isOperationIdle)
+                        }
                     } label: {
                         Label {
                             HStack {
@@ -92,7 +96,7 @@ struct SettingsTabView: View {
                     Text("MzMix 2024 半彩屏 v341 的主题与壁纸工坊：界面与生成算法沿用 ninebot-web，固件写入走后原生蓝牙通道。")
                 }
 
-                Section {
+                UpSection {
                     Toggle(isOn: Binding(
                         get: { model.batteryProtection == .enabled },
                         set: { model.requestBatteryProtection($0) }
@@ -120,9 +124,9 @@ struct SettingsTabView: View {
                 MarketCoverSettings()
                 #endif
 
-                Section {
+                UpSection {
                     NavigationLink {
-                        FirmwareHashView(model: model)
+                        UpPushedPage(title: "固件校验") { FirmwareHashView(model: model) }
                     } label: {
                         Label {
                             Text("固件哈希")
@@ -132,7 +136,7 @@ struct SettingsTabView: View {
                     }
 
                     NavigationLink {
-                        FirmwareDiffView(model: model)
+                        UpPushedPage(title: "固件对比") { FirmwareDiffView(model: model) }
                     } label: {
                         Label {
                             Text("固件对比")
@@ -174,12 +178,12 @@ struct SettingsTabView: View {
                     Text("固件工具与校验")
                 }
 
-                Section {
+                UpSection {
                     LabeledRow("应用名称", value: RootView.appTitle)
                     LabeledRow("版本", value: installedVersion?.label ?? "未知")
 
                     NavigationLink {
-                        DisclaimerDocumentView(colorScheme: model.appearance.colorScheme)
+                        UpPushedPage(title: "免责声明") { DisclaimerDocumentView(colorScheme: model.appearance.colorScheme) }
                     } label: {
                         Label {
                             Text("免责声明")
@@ -193,7 +197,6 @@ struct SettingsTabView: View {
                     Text("基于上游 Android 2.9.0 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
                 }
             }
-            .navigationTitle("设置与日志")
         }
     }
 }
@@ -205,7 +208,7 @@ private struct MarketCoverSettings: View {
     @State private var message = ""
 
     var body: some View {
-        Section {
+        UpSection {
             HStack {
                 Label {
                     Text("主题封面缓存")

@@ -59,3 +59,62 @@ struct ActivityShareView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
+
+/// 承载 NavigationLink 但隐藏系统导航栏（安卓版没有导航栏，标题由页头画）。
+struct CompatNavigationHiddenStack<Content: View>: View {
+    let content: () -> Content
+
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            NavigationStack { content() }
+                .navigationBarHidden(true)
+        } else {
+            NavigationView { content() }
+                .navigationViewStyle(.stack)
+                .navigationBarHidden(true)
+        }
+    }
+}
+
+/// push 出去的子页：自带返回按钮 + 24pt 粗标题，深色底
+struct UpPushedPage<Content: View>: View {
+    let title: String
+    @Environment(\.presentationMode) private var presentationMode
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 16) {
+                Button {
+                    presentationMode.wrappedValue.dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Up.text)
+                        .frame(width: 44, height: 44)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Up.surface)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("返回")
+                Text(title)
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Up.text)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Up.bg.ignoresSafeArea())
+        .navigationBarHidden(true)
+    }
+}

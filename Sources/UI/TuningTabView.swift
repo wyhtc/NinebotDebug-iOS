@@ -19,9 +19,9 @@ struct TuningTabView: View {
     }
 
     var body: some View {
-        CompatNavigationStack {
-            Form {
-                Section {
+        CompatNavigationHiddenStack {
+            UpForm {
+                UpSection {
                     VehicleSafetyBannerCard(model: model, onGoToConnect: onGoToConnect)
                 } header: {
                     Text("车型认证与防误刷核对")
@@ -32,9 +32,9 @@ struct TuningTabView: View {
                 }
 
                 if model.profile == .f2z110max {
-                    Section {
+                    UpSection {
                         NavigationLink {
-                            F2ZLightingView(model: model)
+                            UpPushedPage(title: "F2Z 灯效固件") { F2ZLightingView(model: model) }
                         } label: {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -54,12 +54,12 @@ struct TuningTabView: View {
                 }
 
                 if model.profile == .mzmix2024 {
-                    Section {
+                    UpSection {
                         lightSection.disabled(!model.canUseMzMixControls)
                         throttleLightSection.disabled(!model.canUseMzMixControls)
                         extraLightingSection.disabled(!model.canUseMzMixControls)
                         NavigationLink {
-                            TFTWallpaperView(model: model, link: nil)
+                            UpPushedPage(title: "TFT 首页背景") { TFTWallpaperView(model: model, link: nil) }
                         } label: {
                             Label("TFT 首页背景", systemImage: "photo")
                         }
@@ -72,7 +72,7 @@ struct TuningTabView: View {
                              : "请连接并认证 MZMIX2024（0WDA）后再操作。")
                     }
 
-                    Section {
+                    UpSection {
                         powerDiagnosticGroup.disabled(!model.canUseMzMixControls)
                         powerPeakGroup.disabled(!model.canUseMzMixControls)
                     } header: {
@@ -81,20 +81,20 @@ struct TuningTabView: View {
                 }
 
                 if model.profile == .mz3_30 {
-                    Section {
-                        mz3Section
+                    UpSection {
+                        mz3UpSection
                     } header: {
                         Text("MZ3 表显")
                     }
                 }
 
-                Section {
+                UpSection {
                     BatteryProfileSection(model: model)
                 } header: {
                     Text("电池配置")
                 }
 
-                Section {
+                UpSection {
                     DiagnosticConsoleSection(model: model)
                         .id(model.vehicleSession)
                 } header: {
@@ -102,7 +102,6 @@ struct TuningTabView: View {
                 }
             }
             .disabled(model.writingFirmware || model.preparingTFT)
-            .navigationTitle("车辆调校")
         }
     }
 

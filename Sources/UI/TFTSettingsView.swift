@@ -11,23 +11,22 @@ struct TFTSettingsView: View {
     private enum Tool: String, Identifiable { case wallpaper = "TFT 蓝牙换图", debug = "调试日志"; var id: String { rawValue } }
 
     var body: some View {
-        CompatNavigationStack {
-            List {
-                Section {
+        CompatNavigationHiddenStack {
+            UpForm {
+                UpSection {
                     Picker("屏幕型号", selection: $screen) {
                         ForEach(["D3X（五寸半彩）", "D2X（五寸全彩）"], id: \.self) { Text($0) }
                     }
                 } footer: {
                     Text("两种屏幕共用蓝牙服务。选择型号不会更改刷机方案。")
                 }
-                Section {
+                UpSection {
                     Button { tool = .wallpaper } label: { Label(Tool.wallpaper.rawValue, systemImage: "photo") }
                     Button { tool = .debug } label: { Label(Tool.debug.rawValue, systemImage: "waveform.path.ecg") }
                 } footer: {
                     Text("请停车后操作。仪表需支持对应功能并手动开启服务。使用系统配对时，请核对仪表信息。")
                 }.disabled(!model.isOperationIdle || model.scanning)
             }
-            .navigationTitle("TFT 设置")
             .sheet(item: $tool) { selection in
                 TFTServiceView(model: model, title: selection.rawValue, screen: screen, debug: selection == .debug)
             }
@@ -51,7 +50,7 @@ private struct TFTServiceView: View {
     var body: some View {
         CompatNavigationStack {
             List {
-                Section {
+                UpSection {
                     Text(link.status).foregroundStyle(.secondary)
                     if link.connectedID == nil {
                         Button(link.scanning ? "扫描中…" : "扫描仪表") { link.scan() }.disabled(link.scanning)
@@ -68,7 +67,7 @@ private struct TFTServiceView: View {
                 }
                 .disabled(!model.isOperationIdle)
                 if debug {
-                    Section {
+                    UpSection {
                         Button(watching ? (stopping ? "正在停止…" : "停止调试") : "开始调试") {
                             if watching { stopping = true } else { start() }
                         }.disabled(stopping || (!watching && (link.connectedID == nil || !model.isOperationIdle)))
@@ -80,7 +79,7 @@ private struct TFTServiceView: View {
                         }
                     }
                     if !events.isEmpty {
-                        Section("最近事件") {
+                        UpSection("最近事件") {
                             Text(events.suffix(20).joined(separator: "\n")).font(.caption.monospaced()).textSelection(.enabled)
                             Button("复制日志") { UIPasteboard.general.string = events.joined(separator: "\n") }
                         }
@@ -89,7 +88,6 @@ private struct TFTServiceView: View {
                     TFTWallpaperEditor(model: model, link: link, direct: true)
                 }
             }
-            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -148,10 +146,9 @@ struct TFTWallpaperView: View {
     @StateObject private var fallback = TFTServiceClient()
     var body: some View {
         List {
-            Section { Text("仅适用于已认证的 MZMIX2024 和配套 DIS、TFT 背景版固件。") }
+            UpSection { Text("仅适用于已认证的 MZMIX2024 和配套 DIS、TFT 背景版固件。") }
             TFTWallpaperEditor(model: model, link: link ?? fallback, direct: false)
         }
-        .navigationTitle("TFT 首页背景")
         .navigationBarBackButtonHidden(!model.isOperationIdle)
     }
 }
@@ -183,7 +180,7 @@ private struct TFTWallpaperEditor: View {
     }
 
     var body: some View {
-        Section {
+        UpSection {
             Button(image == nil ? "选择照片" : "重新选图") { picker = true }
                 .disabled(!model.isOperationIdle)
             if let image {

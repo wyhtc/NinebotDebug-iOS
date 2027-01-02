@@ -1,10 +1,32 @@
 import SwiftUI
 import UIKit
 
-enum MainTab: Hashable {
+/// 页面顺序与恶世原版一致：车辆 / TFT 设置 / 固件 / 设置
+enum MainTab: Hashable, CaseIterable {
+    case vehicle
+    case tftSettings
     case flash
-    case tuning, tftSettings
     case settings
+
+    var index: Int { MainTab.allCases.firstIndex(of: self) ?? 0 }
+
+    var title: String {
+        switch self {
+        case .vehicle: return "车辆"
+        case .tftSettings: return "TFT 设置"
+        case .flash: return "固件"
+        case .settings: return "设置"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .vehicle: return "scooter"
+        case .tftSettings: return "display"
+        case .flash: return "cpu"
+        case .settings: return "gearshape"
+        }
+    }
 }
 
 enum FirmwareImportTarget: String, Identifiable {
@@ -61,55 +83,151 @@ struct RootView: View {
         #endif
     }
 
-    var body: some View {
-        TabView(selection: $selectedTab) {
-            FlashTabView(
-                model: model,
-                readingFirmware: readingFirmware,
-                firmwareImportError: firmwareImportError,
-                activeUpdate: activeUpdateBanner,
-                onPickFirmware: { target in
-                    firmwareImportError = nil
-                    firmwareImportTarget = target
+    /// 页头品牌小字（恶世原版 eyebrow）
+    static let eyebrow = "NINEBOT DEBUG"
+
+    /// 页头版本胶囊只显示版本号本身
+    static var shortVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+    }
+
+    private var navEntries: [UpNavEntry] {
+        MainTab.allCases.enumerated().map {
+            UpNavEntry(id: $0.offset, symbol: $0.element.symbol, label: $0.element.title)
+        }
+    }
+
+    @ViewBuilder
+    private var trailingHeaderAction: some View {
+        if selectedTab == .flash {
+            if model.connected {
+                Menu {
+                    if model.authenticated {
+                        Button {
+                            model.loginWithSavedKey()
+                        } label: {
+                            Label("重新认证", systemImage: "arrow.clockwise")
+                        }
+                        .disabled(!model.isOperationIdle)
+                    } else {
+                        Button {
+                            Task {
+                                do { _ = try await model.client.readIdentity() }
+                                catch {
+                                    model.alert = AlertState(title: "读取失败", message: error.localizedDescription)
+                                }
+                            }
+                        } label: {
+                            Label("重新读取身份", systemImage: "person.text.rectangle")
+                        }
+                        .disabled(!model.isOperationIdle)
+                    }
+                    if model.hasSavedKey {
+                        Button(role: .destructive) {
+                            model.forgetKey()
+                        } label: {
+                            Label("删除本机密钥", systemImage: "trash")
+                        }
+                        .disabled(!model.isOperationIdle)
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        model.disconnect()
+                    } label: {
+                        Label("断开连接", systemImage: "bolt.slash")
+                    }
+                    .disabled(!model.isOperationIdle)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(Up.text)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Up.surface))
+                        .overlay(Circle().stroke(Up.border, lineWidth: 1))
                 }
-            )
-            .tabItem {
-                Label("刷机", systemImage: "arrow.down.circle.fill")
+                .disabled(!model.isOperationIdle)
+            } else {
+                Button {
+                    model.showScanner()
+                } label: {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(Up.text)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Up.surface))
+                        .overlay(Circle().stroke(Up.border, lineWidth: 1))
+                }
+                .disabled(!model.isOperationIdle)
+                .accessibilityLabel("设备列表")
             }
-            .tag(MainTab.flash)
-
-            TuningTabView(
-                model: model,
-                readingFirmware: readingFirmware,
-                showLightBar: $showLightBar,
-                showThrottle: $showThrottle,
-                showPowerDiagnostic: $showPowerDiagnostic,
-                showPowerPeak: $showPowerPeak,
-                onGoToConnect: { selectedTab = .flash }
-            )
-            .tabItem {
-                Label("调校", systemImage: "slider.horizontal.3")
-            }
-            .tag(MainTab.tuning)
-
-            TFTSettingsView(model: model)
-                .tabItem { Label("TFT 设置", systemImage: "display") }
-                .tag(MainTab.tftSettings)
-
-            SettingsTabView(
-                model: model,
-                installedVersion: installedVersion,
-                activeUpdate: activeUpdateBanner
-            )
-            .tabItem {
-                Label("设置", systemImage: "gearshape.fill")
-            }
-            .tag(MainTab.settings)
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
+    }
+
+    /// 四页常驻、横向滑动切换（260ms，与安卓版一致）
+    private var pageHost: some View {
+        GeometryReader { geo in
+            HStack(spacing: 0) {
+                TuningTabView(
+                    model: model,
+                    readingFirmware: readingFirmware,
+                    showLightBar: $showLightBar,
+                    showThrottle: $showThrottle,
+                    showPowerDiagnostic: $showPowerDiagnostic,
+                    showPowerPeak: $showPowerPeak,
+                    onGoToConnect: { selectedTab = .flash }
+                )
+                .frame(width: geo.size.width)
+                .allowsHitTesting(selectedTab == .vehicle)
+
+                TFTSettingsView(model: model)
+                    .frame(width: geo.size.width)
+                    .allowsHitTesting(selectedTab == .tftSettings)
+
+                FlashTabView(
+                    model: model,
+                    readingFirmware: readingFirmware,
+                    firmwareImportError: firmwareImportError,
+                    activeUpdate: activeUpdateBanner,
+                    onPickFirmware: { target in
+                        firmwareImportError = nil
+                        firmwareImportTarget = target
+                    }
+                )
+                .frame(width: geo.size.width)
+                .allowsHitTesting(selectedTab == .flash)
+
+                SettingsTabView(
+                    model: model,
+                    installedVersion: installedVersion,
+                    activeUpdate: activeUpdateBanner
+                )
+                .frame(width: geo.size.width)
+                .allowsHitTesting(selectedTab == .settings)
+            }
+            .animation(.easeInOut(duration: 0.26), value: selectedTab)
+            .offset(x: -CGFloat(selectedTab.index) * geo.size.width)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Up.bg)
+        .clipped()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            UpPageHeader(eyebrow: RootView.eyebrow, title: selectedTab.title) {
+                trailingHeaderAction
+            }
             activeTransferBanner
+            pageHost
+            UpStatusPanel(text: model.stage.isEmpty ? "等待连接车辆" : model.stage,
+                          connected: model.connected)
+            UpBottomNav(entries: navEntries, selected: selectedTab.index) { index in
+                guard let tab = MainTab.allCases.first(where: { $0.index == index }) else { return }
+                selectedTab = tab
+            }
         }
-        .tint(.accentColor)
+        .background(Up.bg.ignoresSafeArea())
+        .tint(Up.accent)
         .preferredColorScheme(model.appearance.colorScheme)
         .alert(item: $model.alert) { state in
             if let action = state.action {
@@ -174,7 +292,7 @@ struct RootView: View {
         .onChange(of: model.vehicleSession) { _ in collapseControls() }
         .onChange(of: selectedTab) { tab in
             // TabView retains inactive tabs, so collapsing disclosure groups alone won't stop reads.
-            if tab != .tuning { model.stopPowerPolling() }
+            if tab != .vehicle { model.stopPowerPolling() }
         }
         .onChange(of: model.writingFirmware) { writing in
             if writing { selectedTab = .flash }

@@ -29,14 +29,14 @@ struct FlashTabView: View {
     }
 
     var body: some View {
-        CompatNavigationStack {
-            Form {
+        CompatNavigationHiddenStack {
+            UpForm {
                 if let activeUpdate {
-                    Section { activeUpdate }
+                    UpSection { activeUpdate }
                 }
 
                 if !model.firmwareUpdates.isEmpty {
-                    Section { FirmwareUpdateNotice(model: model, importing: readingFirmware != nil) }
+                    UpSection { FirmwareUpdateNotice(model: model, importing: readingFirmware != nil) }
                 }
 
                 vehicleCardSection
@@ -52,9 +52,9 @@ struct FlashTabView: View {
                 #if THEME_STORE
                 PostFlashStatusView(model: model)
 
-                Section {
+                UpSection {
                     NavigationLink {
-                        ThemeUploadView(model: model, file: $selectedTheme)
+                        UpPushedPage(title: "主题市场与上传") { ThemeUploadView(model: model, file: $selectedTheme) }
                     } label: {
                         writeLabel("主题市场与上传", selectedTheme?.name ?? "主题预览与导入、智能续航、仪表存储",
                                    symbol: "paintpalette.fill", tint: .purple)
@@ -67,61 +67,9 @@ struct FlashTabView: View {
                 profileSection
                 firmwareBoardSection
             }
-            .navigationTitle(RootView.appTitle)
             .sheet(isPresented: $showProfilePicker) {
                 ProfilePickerSheet(selected: model.profile) { profile in
                     model.selectFirmwareProfile(profile)
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if model.connected {
-                        Menu {
-                            if model.authenticated {
-                                Button {
-                                    model.loginWithSavedKey()
-                                } label: {
-                                    Label("重新认证", systemImage: "arrow.clockwise")
-                                }
-                                .disabled(!model.isOperationIdle)
-                            } else {
-                                Button {
-                                    Task {
-                                        do { _ = try await model.client.readIdentity() }
-                                        catch { model.alert = AlertState(title: "读取失败", message: error.localizedDescription) }
-                                    }
-                                } label: {
-                                    Label("重新读取身份", systemImage: "person.text.rectangle")
-                                }
-                                .disabled(!model.isOperationIdle)
-                            }
-                            if model.hasSavedKey {
-                                Button(role: .destructive) {
-                                    model.forgetKey()
-                                } label: {
-                                    Label("删除本机密钥", systemImage: "trash")
-                                }
-                                .disabled(!model.isOperationIdle)
-                            }
-                            Divider()
-                            Button(role: .destructive) {
-                                model.disconnect()
-                            } label: {
-                                Label("断开连接", systemImage: "bolt.slash")
-                            }
-                            .disabled(!model.isOperationIdle)
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                    } else {
-                        Button {
-                            model.showScanner()
-                        } label: {
-                            Image(systemName: "antenna.radiowaves.left.and.right")
-                        }
-                        .disabled(!model.isOperationIdle)
-                        .accessibilityLabel("设备列表")
-                    }
                 }
             }
         }
@@ -130,7 +78,7 @@ struct FlashTabView: View {
     // MARK: - 车辆连接与认证卡片
 
     private var vehicleCardSection: some View {
-        Section {
+        UpSection {
             if model.connected {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .center, spacing: 12) {
@@ -293,7 +241,7 @@ struct FlashTabView: View {
             $0.profile == record.profileName && $0.writeKind == record.kind && $0.sha256 == record.sha256
         }
         let label = record.isCustom ? record.kind.logTitle : item?.displayName ?? "SHA-256 " + record.sha256.prefix(16)
-        return Section {
+        return UpSection {
             VStack(alignment: .leading, spacing: 6) {
                 Label("上次写入未完成 · 约 \(record.percent)%", systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline.weight(.semibold))
@@ -326,7 +274,7 @@ struct FlashTabView: View {
 
     private var progressSection: some View {
         let t = model.otaTelemetry
-        return Section {
+        return UpSection {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(Int(model.progress * 100))%")
@@ -412,7 +360,7 @@ struct FlashTabView: View {
     // MARK: - 车型与固件校验
 
     private var profileSection: some View {
-        Section {
+        UpSection {
             Button {
                 showProfilePicker = true
             } label: {
@@ -480,7 +428,7 @@ struct FlashTabView: View {
     // MARK: - 固件写入（DIS / TFT 分段切换，保持首屏清爽）
 
     private var firmwareBoardSection: some View {
-        Section {
+        UpSection {
             Picker("固件目标", selection: $selectedBoard.animation(.easeInOut(duration: 0.18))) {
                 ForEach(FirmwareBoardTab.allCases) { tab in
                     Text(tab.rawValue).tag(tab)
@@ -832,7 +780,6 @@ private struct ProfilePickerSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle("选择目标车型")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
