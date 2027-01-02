@@ -82,7 +82,7 @@ struct TuningTabView: View {
 
                 if model.profile == .mz3_30 {
                     UpSection {
-                        mz3UpSection
+                        mz3Section
                     } header: {
                         Text("MZ3 表显")
                     }
